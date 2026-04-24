@@ -1,0 +1,55 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { prisma } from '@/lib/prisma'
+
+export async function GET() {
+  const orders = await prisma.order.findMany({
+    include: { customer: { select: { name: true } } },
+    orderBy: { createdAt: 'desc' },
+  })
+  return NextResponse.json(orders)
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json()
+    const { customerId, items } = body
+
+    if (!customerId || !Array.isArray(items) || items.length === 0) {
+      return NextResponse.json({ error: 'customerId and at least one item are required' }, { status: 400 })
+    }
+
+    const order = await prisma.$transaction(async tx => {
+      let totalAmount = 0
+      const orderItemsData: { productId: string; quantity: number; price: unknown }[] = []
+
+      for (const item of items as { productId: string; quantity: number }[]) {
+        const product = await tx.product.findUnique({ where: { id: item.productId } })
+        if (!product) throw new Error(`Product ${item.productId} not found`)
+        if (product.stockQuantity < item.quantity) {
+          throw new Error(`Insufficient stock for "${product.name}"`)
+        }
+        totalAmount += Number(product.sellingPrice) * item.quantity
+        orderItemsData.push({ productId: item.productId, quantity: item.quantity, price: product.sellingPrice })
+        await tx.product.update({
+          where: { id: item.productId },
+          data: { stockQuantity: { decrement: item.quantity } },
+        })
+      }
+
+      return tx.order.create({
+        data: {
+          customerId,
+          totalAmount,
+          items: { create: orderItemsData },
+        },
+        include: { customer: true, items: { include: { product: true } } },
+      })
+    })
+
+    return NextResponse.json(order, { status: 201 })
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : 'Internal server error'
+    const status = msg.includes('not found') || msg.includes('Insufficient') ? 400 : 500
+    return NextResponse.json({ error: msg }, { status })
+  }
+}
