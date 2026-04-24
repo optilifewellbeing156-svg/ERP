@@ -4,7 +4,9 @@ import bcrypt from 'bcrypt'
 const SALT_ROUNDS = 12
 
 function getSecret() {
-  return new TextEncoder().encode(process.env.JWT_SECRET!)
+  const secret = process.env.JWT_SECRET
+  if (!secret) throw new Error('JWT_SECRET environment variable is not set')
+  return new TextEncoder().encode(secret)
 }
 
 export async function hashPassword(password: string): Promise<string> {
@@ -18,6 +20,7 @@ export async function comparePassword(password: string, hash: string): Promise<b
 export async function signToken(payload: { userId: string; email: string }): Promise<string> {
   return new SignJWT(payload)
     .setProtectedHeader({ alg: 'HS256' })
+    .setIssuedAt()
     .setExpirationTime('7d')
     .sign(getSecret())
 }
@@ -25,7 +28,9 @@ export async function signToken(payload: { userId: string; email: string }): Pro
 export async function verifyToken(token: string): Promise<{ userId: string; email: string } | null> {
   try {
     const { payload } = await jwtVerify(token, getSecret())
-    return payload as { userId: string; email: string }
+    const { userId, email } = payload
+    if (typeof userId !== 'string' || typeof email !== 'string') return null
+    return { userId, email }
   } catch {
     return null
   }
