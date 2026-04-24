@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 
 export async function GET() {
@@ -20,7 +21,7 @@ export async function POST(request: NextRequest) {
 
     const order = await prisma.$transaction(async tx => {
       let totalAmount = 0
-      const orderItemsData: { productId: string; quantity: number; price: unknown }[] = []
+      const orderItemsData: Prisma.OrderItemUncheckedCreateWithoutOrderInput[] = []
 
       for (const item of items as { productId: string; quantity: number }[]) {
         const product = await tx.product.findUnique({ where: { id: item.productId } })
