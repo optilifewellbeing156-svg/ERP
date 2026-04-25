@@ -29,6 +29,7 @@ export type Order = {
   id: string
   customerId: string
   totalAmount: string
+  status?: string
   createdAt: string
   customer?: { name: string }
   items?: OrderItem[]

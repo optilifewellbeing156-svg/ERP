@@ -1,17 +1,22 @@
 'use client'
 import { useState, useEffect } from 'react'
-import { useParams } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Download } from 'lucide-react'
+import { ArrowLeft, Download, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
+import { Modal } from '@/components/ui/Modal'
 import type { Order } from '@/types'
 
 export default function OrderDetailPage() {
   const { id } = useParams<{ id: string }>()
+  const router = useRouter()
   const [order, setOrder] = useState<Order | null>(null)
   const [loading, setLoading] = useState(true)
   const [downloading, setDownloading] = useState(false)
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [showDeleteModal, setShowDeleteModal] = useState(false)
+  const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
     fetch(`/api/orders/${id}`)
@@ -19,6 +24,10 @@ export default function OrderDetailPage() {
       .then(data => { setOrder(data); setLoading(false) })
       .catch(() => setLoading(false))
   }, [id])
+
+  useEffect(() => {
+    fetch('/api/auth/me').then(r => r.ok ? r.json() : null).then(d => { if (d?.role === 'ADMIN') setIsAdmin(true) })
+  }, [])
 
   async function handleDownload() {
     setDownloading(true)
@@ -39,6 +48,14 @@ export default function OrderDetailPage() {
     }
   }
 
+  async function handleDelete() {
+    setDeleting(true)
+    await fetch(`/api/orders/${id}`, { method: 'DELETE' })
+    setDeleting(false)
+    setShowDeleteModal(false)
+    router.push('/orders')
+  }
+
   if (loading) return <div className="flex justify-center py-20"><Spinner size="lg" /></div>
   if (!order) return <p className="text-center py-20 text-gray-400">Order not found.</p>
 
@@ -48,9 +65,16 @@ export default function OrderDetailPage() {
         <Link href="/orders" className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-800">
           <ArrowLeft size={14} /> Back to Orders
         </Link>
-        <Button onClick={handleDownload} loading={downloading} className="flex items-center gap-2">
-          <Download size={14} /> Download PDF
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button onClick={handleDownload} loading={downloading} className="flex items-center gap-2">
+            <Download size={14} /> Download PDF
+          </Button>
+          {isAdmin && (
+            <Button variant="danger" onClick={() => setShowDeleteModal(true)} className="flex items-center gap-2">
+              <Trash2 size={14} /> Delete
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="bg-white rounded-xl border border-gray-200 p-6">
@@ -95,6 +119,16 @@ export default function OrderDetailPage() {
           </div>
         </div>
       </div>
+
+      <Modal open={showDeleteModal} onClose={() => setShowDeleteModal(false)} title="Delete Invoice">
+        <p className="text-sm text-gray-600 mb-6">
+          Delete invoice <strong>#{id?.slice(0, 8).toUpperCase()}</strong>? This cannot be undone.
+        </p>
+        <div className="flex gap-3 justify-end">
+          <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>Cancel</Button>
+          <Button variant="danger" loading={deleting} onClick={handleDelete}>Delete</Button>
+        </div>
+      </Modal>
     </div>
   )
 }

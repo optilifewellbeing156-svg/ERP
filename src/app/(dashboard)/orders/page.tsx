@@ -1,14 +1,30 @@
 'use client'
 import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
-import { Plus, Eye } from 'lucide-react'
+import { Plus, Eye, Pencil, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
+import { Modal } from '@/components/ui/Modal'
+import { SlideOver } from '@/components/ui/SlideOver'
 import type { Order } from '@/types'
+
+const STATUS_BADGE: Record<string, string> = {
+  DELIVERED: 'bg-green-100 text-green-700',
+  PROCESSING: 'bg-yellow-100 text-yellow-700',
+  PROCESSED: 'bg-gray-100 text-gray-700',
+  CANCELLED: 'bg-red-100 text-red-700',
+  REFUNDED: 'bg-red-100 text-red-700',
+}
 
 export default function OrdersPage() {
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<Order | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [editTarget, setEditTarget] = useState<Order | null>(null)
+  const [editStatus, setEditStatus] = useState('')
+  const [saving, setSaving] = useState(false)
 
   const fetchOrders = useCallback(async () => {
     setLoading(true)
@@ -18,6 +34,32 @@ export default function OrdersPage() {
   }, [])
 
   useEffect(() => { fetchOrders() }, [fetchOrders])
+
+  useEffect(() => {
+    fetch('/api/auth/me').then(r => r.ok ? r.json() : null).then(d => { if (d?.role === 'ADMIN') setIsAdmin(true) })
+  }, [])
+
+  async function handleDelete() {
+    if (!deleteTarget) return
+    setDeleting(true)
+    await fetch(`/api/orders/${deleteTarget.id}`, { method: 'DELETE' })
+    setDeleting(false)
+    setDeleteTarget(null)
+    fetchOrders()
+  }
+
+  async function handleSaveStatus() {
+    if (!editTarget) return
+    setSaving(true)
+    await fetch(`/api/orders/${editTarget.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: editStatus }),
+    })
+    setSaving(false)
+    setEditTarget(null)
+    fetchOrders()
+  }
 
   return (
     <div>
@@ -37,7 +79,7 @@ export default function OrdersPage() {
           <table className="w-full text-sm">
             <thead className="bg-gray-50 text-gray-600 text-xs uppercase tracking-wider">
               <tr>
-                {['Invoice #', 'Customer', 'Total', 'Date', ''].map(h => (
+                {['Invoice #', 'Customer', 'Total', 'Status', 'Date', ''].map(h => (
                   <th key={h} className="px-4 py-3 text-left font-medium">{h}</th>
                 ))}
               </tr>
@@ -48,11 +90,30 @@ export default function OrdersPage() {
                   <td className="px-4 py-3 font-mono text-xs">{o.id.slice(0, 8).toUpperCase()}</td>
                   <td className="px-4 py-3 font-medium">{o.customer?.name}</td>
                   <td className="px-4 py-3">₹{Number(o.totalAmount).toFixed(2)}</td>
+                  <td className="px-4 py-3">
+                    {o.status ? (
+                      <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${STATUS_BADGE[o.status] ?? 'bg-gray-100 text-gray-700'}`}>
+                        {o.status}
+                      </span>
+                    ) : (
+                      <span className="text-gray-400 text-xs">—</span>
+                    )}
+                  </td>
                   <td className="px-4 py-3 text-gray-500">{new Date(o.createdAt).toLocaleDateString()}</td>
                   <td className="px-4 py-3">
-                    <Link href={`/orders/${o.id}`} className="inline-flex items-center gap-1 text-primary hover:underline text-xs">
-                      <Eye size={13} /> View
-                    </Link>
+                    <div className="flex items-center gap-1">
+                      <Link href={`/orders/${o.id}`} className="inline-flex items-center gap-1 text-primary hover:underline text-xs">
+                        <Eye size={13} /> View
+                      </Link>
+                      {isAdmin && (
+                        <>
+                          <button onClick={() => { setEditTarget(o); setEditStatus(o.status ?? 'PROCESSING') }}
+                            className="p-1.5 rounded text-gray-500 hover:bg-gray-100"><Pencil size={14} /></button>
+                          <button onClick={() => setDeleteTarget(o)}
+                            className="p-1.5 rounded text-red-500 hover:bg-red-50"><Trash2 size={14} /></button>
+                        </>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -60,6 +121,31 @@ export default function OrdersPage() {
           </table>
         )}
       </div>
+
+      <SlideOver open={!!editTarget} onClose={() => setEditTarget(null)} title="Update Order Status">
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+            <select value={editStatus} onChange={e => setEditStatus(e.target.value)}
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary">
+              {['PROCESSING', 'PROCESSED', 'DELIVERED', 'CANCELLED', 'REFUNDED'].map(s => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+          </div>
+          <Button onClick={handleSaveStatus} loading={saving} className="w-full">Save</Button>
+        </div>
+      </SlideOver>
+
+      <Modal open={!!deleteTarget} onClose={() => setDeleteTarget(null)} title="Delete Invoice">
+        <p className="text-sm text-gray-600 mb-6">
+          Delete invoice <strong>#{deleteTarget?.id.slice(0, 8).toUpperCase()}</strong>? This cannot be undone.
+        </p>
+        <div className="flex gap-3 justify-end">
+          <Button variant="secondary" onClick={() => setDeleteTarget(null)}>Cancel</Button>
+          <Button variant="danger" loading={deleting} onClick={handleDelete}>Delete</Button>
+        </div>
+      </Modal>
     </div>
   )
 }
