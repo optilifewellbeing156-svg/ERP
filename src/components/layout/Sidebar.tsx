@@ -1,13 +1,14 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LayoutDashboard, Package, Users, ShoppingCart } from 'lucide-react'
+import { LayoutDashboard, Package, Users, ShoppingCart, UsersRound } from 'lucide-react'
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', Icon: LayoutDashboard },
   { href: '/products', label: 'Products', Icon: Package },
   { href: '/customers', label: 'Customers', Icon: Users },
   { href: '/orders', label: 'Orders', Icon: ShoppingCart },
+  { href: '/users', label: 'Users', Icon: UsersRound },
 ]
 
 export function Sidebar() {

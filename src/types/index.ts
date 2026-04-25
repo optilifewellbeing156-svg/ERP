@@ -37,8 +37,9 @@ export type Order = {
 export type User = {
   id: string
   username: string
-  role: string
+  role: 'ADMIN' | 'USER'
   isActive: boolean
+  commissionRate: string
   createdAt: string
 }
 
