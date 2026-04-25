@@ -14,7 +14,7 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    const { customerId, items, createdById: bodyCreatedById, invoiceDate } = await request.json()
+    const { customerId, items, createdById: bodyCreatedById, invoiceDate, isPaid, paymentMethod } = await request.json()
     const token = request.cookies.get(COOKIE_NAME)?.value
     const payload = token ? await verifyToken(token) : null
     const createdById = bodyCreatedById || payload?.userId || null
@@ -49,6 +49,8 @@ export async function POST(request: NextRequest) {
           createdById,
           status: 'PROCESSING',
           createdAt: invoiceDate ? new Date(invoiceDate) : new Date(),
+          isPaid: isPaid ?? false,
+          paymentMethod: paymentMethod ?? null,
           items: { create: orderItemsData },
         },
         include: { customer: true, items: { include: { product: true } } },

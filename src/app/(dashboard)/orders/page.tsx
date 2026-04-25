@@ -62,7 +62,7 @@ export default function OrdersPage() {
           <table className="w-full text-sm">
             <thead className="bg-gray-50 text-gray-600 text-xs uppercase tracking-wider">
               <tr>
-                {['Invoice #', 'Customer', 'Total', 'Status', 'Date', ''].map(h => (
+                {['Invoice #', 'Customer', 'Total', 'Status', 'Payment', 'Date', ''].map(h => (
                   <th key={h} className="px-4 py-3 text-left font-medium">{h}</th>
                 ))}
               </tr>
@@ -81,6 +81,11 @@ export default function OrdersPage() {
                     ) : (
                       <span className="text-gray-400 text-xs">—</span>
                     )}
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${o.isPaid ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'}`}>
+                      {o.isPaid ? 'PAID' : 'UNPAID'}
+                    </span>
                   </td>
                   <td className="px-4 py-3 text-gray-500">{new Date(o.createdAt).toLocaleDateString()}</td>
                   <td className="px-4 py-3">

@@ -24,6 +24,8 @@ export default function EditOrderPage() {
   const [createdById, setCreatedById] = useState('')
   const [invoiceDate, setInvoiceDate] = useState('')
   const [status, setStatus] = useState('PROCESSING')
+  const [isPaid, setIsPaid] = useState(false)
+  const [paymentMethod, setPaymentMethod] = useState('')
   const [items, setItems] = useState<LineItem[]>([{ productId: '', quantity: 1 }])
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -43,6 +45,8 @@ export default function EditOrderPage() {
       setCreatedById(order.createdById ?? '')
       setInvoiceDate(order.createdAt ? new Date(order.createdAt).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10))
       setStatus(order.status ?? 'PROCESSING')
+      setIsPaid(order.isPaid ?? false)
+      setPaymentMethod(order.paymentMethod ?? '')
       setItems(order.items?.map((i: any) => ({ productId: i.productId, quantity: i.quantity })) ?? [{ productId: '', quantity: 1 }])
       setLoadingOrder(false)
     })
@@ -69,7 +73,7 @@ export default function EditOrderPage() {
       const res = await fetch(`/api/orders/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ customerId, items, invoiceDate, createdById: createdById || null, status }),
+        body: JSON.stringify({ customerId, items, invoiceDate, createdById: createdById || null, status, isPaid, paymentMethod: paymentMethod || null }),
       })
       const data = await res.json()
       if (!res.ok) { setError(data.error ?? 'Failed to update order'); setSaving(false); return }
@@ -128,6 +132,37 @@ export default function EditOrderPage() {
               className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-primary/30">
               {STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
             </select>
+          </div>
+
+          {/* Payment Method */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Payment Method</label>
+            <select
+              value={paymentMethod}
+              onChange={e => setPaymentMethod(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-primary/30"
+            >
+              <option value="">Select payment method...</option>
+              <option value="Cash">Cash</option>
+              <option value="Card">Card</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="UPI / Online">UPI / Online</option>
+              <option value="Cheque">Cheque</option>
+            </select>
+          </div>
+
+          {/* Paid toggle */}
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setIsPaid(p => !p)}
+              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${isPaid ? 'bg-primary' : 'bg-gray-300'}`}
+            >
+              <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${isPaid ? 'translate-x-6' : 'translate-x-1'}`} />
+            </button>
+            <span className="text-sm font-medium text-gray-700">
+              {isPaid ? <span className="text-green-600">Paid</span> : <span className="text-gray-500">Unpaid</span>}
+            </span>
           </div>
 
           {/* Products */}

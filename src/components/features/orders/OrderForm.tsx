@@ -15,6 +15,8 @@ export function OrderForm() {
   const [customerId, setCustomerId] = useState('')
   const [createdById, setCreatedById] = useState('')
   const [invoiceDate, setInvoiceDate] = useState(() => new Date().toISOString().slice(0, 10)) // default today YYYY-MM-DD
+  const [isPaid, setIsPaid] = useState(false)
+  const [paymentMethod, setPaymentMethod] = useState('')
   const [items, setItems] = useState<LineItem[]>([{ productId: '', quantity: 1 }])
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -48,7 +50,7 @@ export function OrderForm() {
       const res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ customerId, items, createdById: createdById || null, invoiceDate }),
+        body: JSON.stringify({ customerId, items, createdById: createdById || null, invoiceDate, isPaid, paymentMethod: paymentMethod || null }),
       })
       const data = await res.json()
       if (!res.ok) setError(data.error ?? 'Failed to create order')
@@ -95,6 +97,35 @@ export function OrderForm() {
           className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-primary/30"
           required
         />
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">Payment Method</label>
+        <select
+          value={paymentMethod}
+          onChange={e => setPaymentMethod(e.target.value)}
+          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-primary/30"
+        >
+          <option value="">Select payment method...</option>
+          <option value="Cash">Cash</option>
+          <option value="Card">Card</option>
+          <option value="Bank Transfer">Bank Transfer</option>
+          <option value="UPI / Online">UPI / Online</option>
+          <option value="Cheque">Cheque</option>
+        </select>
+      </div>
+
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={() => setIsPaid(p => !p)}
+          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${isPaid ? 'bg-primary' : 'bg-gray-300'}`}
+        >
+          <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${isPaid ? 'translate-x-6' : 'translate-x-1'}`} />
+        </button>
+        <span className="text-sm font-medium text-gray-700">
+          {isPaid ? <span className="text-green-600">Paid</span> : <span className="text-gray-500">Unpaid</span>}
+        </span>
       </div>
 
       <div>

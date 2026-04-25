@@ -91,6 +91,19 @@ export default function OrderDetailPage() {
           <p className="font-medium">{order.customer?.name}</p>
         </div>
 
+        <div className="mb-6 flex items-center gap-6">
+          <div>
+            <p className="text-xs uppercase text-gray-400 mb-1">Payment Method</p>
+            <p className="font-medium">{order.paymentMethod || '—'}</p>
+          </div>
+          <div>
+            <p className="text-xs uppercase text-gray-400 mb-1">Payment Status</p>
+            <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${order.isPaid ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'}`}>
+              {order.isPaid ? 'PAID' : 'UNPAID'}
+            </span>
+          </div>
+        </div>
+
         <table className="w-full text-sm mb-6">
           <thead className="bg-sidebar text-white text-xs">
             <tr>

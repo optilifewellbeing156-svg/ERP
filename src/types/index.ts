@@ -30,6 +30,8 @@ export type Order = {
   customerId: string
   totalAmount: string
   status?: string
+  isPaid?: boolean
+  paymentMethod?: string | null
   createdAt: string
   customer?: { name: string }
   items?: OrderItem[]

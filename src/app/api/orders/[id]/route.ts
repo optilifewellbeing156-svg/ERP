@@ -26,7 +26,7 @@ export async function DELETE(_: NextRequest, { params }: { params: { id: string 
 export async function PUT(request: NextRequest, { params }: { params: { id: string } }) {
   try {
     const body = await request.json()
-    const { customerId, items, invoiceDate, createdById, status } = body
+    const { customerId, items, invoiceDate, createdById, status, isPaid, paymentMethod } = body
 
     // If only status is being updated (no items), handle simple status update
     if (status && !items && !customerId) {
@@ -34,7 +34,7 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
       if (!validStatuses.includes(status)) return NextResponse.json({ error: 'Invalid status' }, { status: 400 })
       const order = await prisma.order.update({
         where: { id: params.id },
-        data: { status },
+        data: { status, ...(isPaid !== undefined && { isPaid }) },
         include: { customer: true, items: { include: { product: true } } },
       })
       return NextResponse.json(order)
@@ -88,6 +88,8 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
           createdById: createdById !== undefined ? createdById : existing.createdById,
           createdAt: invoiceDate ? new Date(invoiceDate) : existing.createdAt,
           status: status ?? existing.status,
+          isPaid: isPaid !== undefined ? isPaid : existing.isPaid,
+          paymentMethod: paymentMethod !== undefined ? paymentMethod : existing.paymentMethod,
           items: { create: orderItemsData },
         },
         include: {

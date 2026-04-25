@@ -55,13 +55,15 @@ type Props = {
     createdAt: Date | string
     totalAmount: unknown
     status?: string | null
+    isPaid?: boolean
+    paymentMethod?: string | null
     customer: { name: string; email?: string | null; phone?: string | null; address?: string | null }
     items: Array<{ id: string; quantity: number; price: unknown; product: { name: string } }>
   }
 }
 
 export function InvoicePDF({ order }: Props) {
-  const isPaid = order.status === 'DELIVERED' || order.status === 'PROCESSED'
+  const isPaid = order.isPaid ?? false
   const subTotal = order.items.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0)
   const date = new Date(order.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })
   const invoiceNo = order.id.slice(0, 8).toUpperCase()
@@ -116,6 +118,12 @@ export function InvoicePDF({ order }: Props) {
               <Text style={[s.fieldValue, { color: isPaid ? '#16a34a' : '#dc2626', fontFamily: 'Helvetica-Bold' }]}>
                 {order.status ?? 'PROCESSING'}
               </Text>
+              {order.paymentMethod && (
+                <>
+                  <Text style={s.fieldLabel}>Payment Method</Text>
+                  <Text style={s.fieldValue}>{order.paymentMethod}</Text>
+                </>
+              )}
             </View>
           </View>
 
