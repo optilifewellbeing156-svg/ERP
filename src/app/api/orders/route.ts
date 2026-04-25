@@ -14,12 +14,13 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    const token = request.cookies.get(COOKIE_NAME)?.value
-    const payload = token ? await verifyToken(token) : null
-    const createdById = payload?.userId ?? null
-
     const body = await request.json()
     const { customerId, items } = body
+
+    const bodyCreatedById = body.createdById ?? null
+    const token = request.cookies.get(COOKIE_NAME)?.value
+    const payload = token ? await verifyToken(token) : null
+    const createdById = bodyCreatedById || payload?.userId || null
 
     if (!customerId || !Array.isArray(items) || items.length === 0) {
       return NextResponse.json({ error: 'customerId and at least one item are required' }, { status: 400 })

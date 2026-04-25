@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/Badge'
 import { Spinner } from '@/components/ui/Spinner'
 import { Modal } from '@/components/ui/Modal'
 import { SlideOver } from '@/components/ui/SlideOver'
+import { PERMISSIONS } from '@/lib/constants'
 
 type User = {
   id: string
@@ -14,6 +15,7 @@ type User = {
   role: 'ADMIN' | 'USER'
   isActive: boolean
   commissionRate: string
+  permissions: string[]
   createdAt: string
 }
 
@@ -22,9 +24,10 @@ type UserForm = {
   password: string
   role: 'ADMIN' | 'USER'
   commissionRate: string
+  permissions: string[]
 }
 
-const emptyForm: UserForm = { username: '', password: '', role: 'USER', commissionRate: '0' }
+const emptyForm: UserForm = { username: '', password: '', role: 'USER', commissionRate: '0', permissions: [] }
 
 export default function UsersPage() {
   const [users, setUsers] = useState<User[]>([])
@@ -57,7 +60,7 @@ export default function UsersPage() {
 
   function openEdit(u: User) {
     setEditUser(u)
-    setForm({ username: u.username, password: '', role: u.role, commissionRate: String(Number(u.commissionRate)) })
+    setForm({ username: u.username, password: '', role: u.role, commissionRate: String(Number(u.commissionRate)), permissions: u.permissions ?? [] })
     setFormError('')
     setSlideOpen(true)
   }
@@ -68,8 +71,14 @@ export default function UsersPage() {
     const url = editUser ? `/api/users/${editUser.id}` : '/api/users'
     const method = editUser ? 'PUT' : 'POST'
     const body = editUser
-      ? { username: form.username, role: form.role, commissionRate: Number(form.commissionRate) }
-      : { username: form.username, password: form.password, role: form.role, commissionRate: Number(form.commissionRate) }
+      ? {
+          username: form.username,
+          role: form.role,
+          commissionRate: Number(form.commissionRate),
+          permissions: form.permissions,
+          ...(form.password ? { password: form.password } : {}),
+        }
+      : { username: form.username, password: form.password, role: form.role, commissionRate: Number(form.commissionRate), permissions: form.permissions }
 
     const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
     const data = await res.json()
@@ -176,9 +185,16 @@ export default function UsersPage() {
             value={form.username}
             onChange={e => setForm(f => ({ ...f, username: e.target.value }))}
           />
-          {!editUser && (
+          {!editUser ? (
             <Input
               label="Password"
+              type="password"
+              value={form.password}
+              onChange={e => setForm(f => ({ ...f, password: e.target.value }))}
+            />
+          ) : (
+            <Input
+              label="New Password (leave blank to keep current)"
               type="password"
               value={form.password}
               onChange={e => setForm(f => ({ ...f, password: e.target.value }))}
@@ -194,6 +210,31 @@ export default function UsersPage() {
               <option value="USER">USER</option>
               <option value="ADMIN">ADMIN</option>
             </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Permissions</label>
+            <div className="space-y-2 border border-gray-200 rounded-lg p-3 bg-gray-50">
+              {form.role === 'ADMIN' ? (
+                <p className="text-xs text-gray-500 italic">ADMIN has full access — no restrictions</p>
+              ) : (
+                PERMISSIONS.map(p => (
+                  <label key={p.key} className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={form.permissions.includes(p.key)}
+                      onChange={e => setForm(f => ({
+                        ...f,
+                        permissions: e.target.checked
+                          ? [...f.permissions, p.key]
+                          : f.permissions.filter(x => x !== p.key)
+                      }))}
+                      className="w-4 h-4 accent-primary"
+                    />
+                    <span className="text-sm text-gray-700">{p.label}</span>
+                  </label>
+                ))
+              )}
+            </div>
           </div>
           <Input
             label="Commission Rate (%)"

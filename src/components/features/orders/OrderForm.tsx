@@ -11,7 +11,9 @@ export function OrderForm() {
   const router = useRouter()
   const [customers, setCustomers] = useState<Customer[]>([])
   const [products, setProducts] = useState<Product[]>([])
+  const [users, setUsers] = useState<{ id: string; username: string }[]>([])
   const [customerId, setCustomerId] = useState('')
+  const [createdById, setCreatedById] = useState('')
   const [items, setItems] = useState<LineItem[]>([{ productId: '', quantity: 1 }])
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -20,7 +22,8 @@ export function OrderForm() {
     Promise.all([
       fetch('/api/customers').then(r => r.json()),
       fetch('/api/products').then(r => r.json()),
-    ]).then(([c, p]) => { setCustomers(c); setProducts(p) })
+      fetch('/api/users').then(r => r.json()),
+    ]).then(([c, p, u]) => { setCustomers(c); setProducts(p); setUsers(u) })
   }, [])
 
   function addLine() { setItems(prev => [...prev, { productId: '', quantity: 1 }]) }
@@ -44,7 +47,7 @@ export function OrderForm() {
       const res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ customerId, items }),
+        body: JSON.stringify({ customerId, items, createdById: createdById || null }),
       })
       const data = await res.json()
       if (!res.ok) setError(data.error ?? 'Failed to create order')
@@ -66,6 +69,18 @@ export function OrderForm() {
         >
           <option value="">Select a customer...</option>
           {customers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">Created By</label>
+        <select
+          value={createdById}
+          onChange={e => setCreatedById(e.target.value)}
+          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-primary/30"
+        >
+          <option value="">Select user...</option>
+          {users.map(u => <option key={u.id} value={u.id}>{u.username}</option>)}
         </select>
       </div>
 
