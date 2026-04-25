@@ -12,6 +12,9 @@ export async function middleware(request: NextRequest) {
   const token = request.cookies.get(COOKIE_NAME)?.value
 
   if (!token) {
+    if (request.nextUrl.pathname.startsWith('/api/')) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
     return NextResponse.redirect(new URL('/login', request.url))
   }
 
@@ -19,6 +22,9 @@ export async function middleware(request: NextRequest) {
     await jwtVerify(token, getSecret())
     return NextResponse.next()
   } catch {
+    if (request.nextUrl.pathname.startsWith('/api/')) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
     return NextResponse.redirect(new URL('/login', request.url))
   }
 }
@@ -29,5 +35,9 @@ export const config = {
     '/products/:path*',
     '/customers/:path*',
     '/orders/:path*',
+    '/api/products/:path*',
+    '/api/customers/:path*',
+    '/api/orders/:path*',
+    '/api/dashboard',
   ],
 }

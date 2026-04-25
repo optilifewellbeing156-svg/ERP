@@ -23,7 +23,7 @@ type Props = {
     createdAt: Date | string
     totalAmount: unknown
     customer: { name: string; email?: string | null; phone?: string | null; address?: string | null }
-    items: Array<{ quantity: number; price: unknown; product: { name: string } }>
+    items: Array<{ id: string; quantity: number; price: unknown; product: { name: string } }>
   }
 }
 
@@ -53,7 +53,7 @@ export function InvoicePDF({ order }: Props) {
         </View>
 
         {order.items.map((item) => (
-          <View key={item.product.name} style={s.row}>
+          <View key={item.id} style={s.row}>
             <Text style={[s.cell, { flex: 4 }]}>{item.product.name}</Text>
             <Text style={[s.cell, { flex: 1, textAlign: 'center' }]}>{item.quantity}</Text>
             <Text style={[s.cell, { flex: 2, textAlign: 'right' }]}>₹{Number(item.price).toFixed(2)}</Text>

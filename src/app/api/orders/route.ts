@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
     }
 
     const order = await prisma.$transaction(async tx => {
-      let totalAmount = 0
+      let totalAmount = new Prisma.Decimal(0)
       const orderItemsData: Prisma.OrderItemUncheckedCreateWithoutOrderInput[] = []
 
       for (const item of items as { productId: string; quantity: number }[]) {
@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
         if (product.stockQuantity < item.quantity) {
           throw new Error(`Insufficient stock for "${product.name}"`)
         }
-        totalAmount += Number(product.sellingPrice) * item.quantity
+        totalAmount = totalAmount.add(new Prisma.Decimal(item.quantity).mul(product.sellingPrice))
         orderItemsData.push({ productId: item.productId, quantity: item.quantity, price: product.sellingPrice })
         await tx.product.update({
           where: { id: item.productId },

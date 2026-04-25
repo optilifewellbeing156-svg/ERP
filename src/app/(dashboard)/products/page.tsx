@@ -13,6 +13,7 @@ import type { Product } from '@/types'
 export default function ProductsPage() {
   const [products, setProducts] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
   const [search, setSearch] = useState('')
   const [slideOpen, setSlideOpen] = useState(false)
   const [editing, setEditing] = useState<Product | undefined>()
@@ -21,10 +22,19 @@ export default function ProductsPage() {
 
   const fetchProducts = useCallback(async () => {
     setLoading(true)
-    const res = await fetch('/api/products')
-    const data = await res.json()
-    setProducts(data)
-    setLoading(false)
+    fetch('/api/products')
+      .then(r => {
+        if (!r.ok) throw new Error('Failed to fetch')
+        return r.json()
+      })
+      .then((data: Product[]) => {
+        setProducts(data)
+        setLoading(false)
+      })
+      .catch(() => {
+        setError(true)
+        setLoading(false)
+      })
   }, [])
 
   useEffect(() => { fetchProducts() }, [fetchProducts])
@@ -45,6 +55,8 @@ export default function ProductsPage() {
     setDeleting(false)
     fetchProducts()
   }
+
+  if (error) return <p className="text-center py-20 text-sm text-red-500">Failed to load products.</p>
 
   return (
     <div>
