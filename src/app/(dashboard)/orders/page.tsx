@@ -5,7 +5,6 @@ import { Plus, Eye, Pencil, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
 import { Modal } from '@/components/ui/Modal'
-import { SlideOver } from '@/components/ui/SlideOver'
 import type { Order } from '@/types'
 
 const STATUS_BADGE: Record<string, string> = {
@@ -22,9 +21,6 @@ export default function OrdersPage() {
   const [isAdmin, setIsAdmin] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<Order | null>(null)
   const [deleting, setDeleting] = useState(false)
-  const [editTarget, setEditTarget] = useState<Order | null>(null)
-  const [editStatus, setEditStatus] = useState('')
-  const [saving, setSaving] = useState(false)
 
   const fetchOrders = useCallback(async () => {
     setLoading(true)
@@ -45,19 +41,6 @@ export default function OrdersPage() {
     await fetch(`/api/orders/${deleteTarget.id}`, { method: 'DELETE' })
     setDeleting(false)
     setDeleteTarget(null)
-    fetchOrders()
-  }
-
-  async function handleSaveStatus() {
-    if (!editTarget) return
-    setSaving(true)
-    await fetch(`/api/orders/${editTarget.id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: editStatus }),
-    })
-    setSaving(false)
-    setEditTarget(null)
     fetchOrders()
   }
 
@@ -107,8 +90,9 @@ export default function OrdersPage() {
                       </Link>
                       {isAdmin && (
                         <>
-                          <button onClick={() => { setEditTarget(o); setEditStatus(o.status ?? 'PROCESSING') }}
-                            className="p-1.5 rounded text-gray-500 hover:bg-gray-100"><Pencil size={14} /></button>
+                          <Link href={`/orders/${o.id}/edit`} className="p-1.5 rounded text-gray-500 hover:bg-gray-100 inline-flex">
+                            <Pencil size={14} />
+                          </Link>
                           <button onClick={() => setDeleteTarget(o)}
                             className="p-1.5 rounded text-red-500 hover:bg-red-50"><Trash2 size={14} /></button>
                         </>
@@ -121,21 +105,6 @@ export default function OrdersPage() {
           </table>
         )}
       </div>
-
-      <SlideOver open={!!editTarget} onClose={() => setEditTarget(null)} title="Update Order Status">
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
-            <select value={editStatus} onChange={e => setEditStatus(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary">
-              {['PROCESSING', 'PROCESSED', 'DELIVERED', 'CANCELLED', 'REFUNDED'].map(s => (
-                <option key={s} value={s}>{s}</option>
-              ))}
-            </select>
-          </div>
-          <Button onClick={handleSaveStatus} loading={saving} className="w-full">Save</Button>
-        </div>
-      </SlideOver>
 
       <Modal open={!!deleteTarget} onClose={() => setDeleteTarget(null)} title="Delete Invoice">
         <p className="text-sm text-gray-600 mb-6">
