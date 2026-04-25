@@ -28,6 +28,7 @@ export default function ProductsPage() {
         return r.json()
       })
       .then((data: Product[]) => {
+        setError(false)
         setProducts(data)
         setLoading(false)
       })
