@@ -52,18 +52,18 @@ export function InvoicePDF({ order }: Props) {
           <Text style={[s.tableHeadCell, { flex: 2, textAlign: 'right' }]}>Amount</Text>
         </View>
 
-        {order.items.map((item, i) => (
-          <View key={i} style={s.row}>
+        {order.items.map((item) => (
+          <View key={item.product.name} style={s.row}>
             <Text style={[s.cell, { flex: 4 }]}>{item.product.name}</Text>
             <Text style={[s.cell, { flex: 1, textAlign: 'center' }]}>{item.quantity}</Text>
-            <Text style={[s.cell, { flex: 2, textAlign: 'right' }]}>&#8377;{Number(item.price).toFixed(2)}</Text>
-            <Text style={[s.cell, { flex: 2, textAlign: 'right' }]}>&#8377;{(Number(item.price) * item.quantity).toFixed(2)}</Text>
+            <Text style={[s.cell, { flex: 2, textAlign: 'right' }]}>₹{Number(item.price).toFixed(2)}</Text>
+            <Text style={[s.cell, { flex: 2, textAlign: 'right' }]}>₹{(Number(item.price) * item.quantity).toFixed(2)}</Text>
           </View>
         ))}
 
         <View style={s.totalRow}>
           <Text style={s.totalLabel}>Total</Text>
-          <Text style={s.totalValue}>&#8377;{Number(order.totalAmount).toFixed(2)}</Text>
+          <Text style={s.totalValue}>₹{Number(order.totalAmount).toFixed(2)}</Text>
         </View>
       </Page>
     </Document>

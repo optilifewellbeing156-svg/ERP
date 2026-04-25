@@ -16,13 +16,16 @@ export async function GET(_: NextRequest, { params }: { params: { id: string } }
 
   if (!order) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
-  const element = React.createElement(InvoicePDF, { order }) as React.ReactElement<DocumentProps>
-  const buffer = await renderToBuffer(element)
-
-  return new NextResponse(new Uint8Array(buffer), {
-    headers: {
-      'Content-Type': 'application/pdf',
-      'Content-Disposition': `attachment; filename="invoice-${order.id.slice(0, 8)}.pdf"`,
-    },
-  })
+  try {
+    const buffer = await renderToBuffer(React.createElement(InvoicePDF, { order }) as React.ReactElement<DocumentProps>)
+    return new NextResponse(new Uint8Array(buffer), {
+      headers: {
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `attachment; filename="invoice-${order.id.slice(0, 8)}.pdf"`,
+      },
+    })
+  } catch (err) {
+    console.error('PDF generation error:', err)
+    return NextResponse.json({ error: 'Failed to generate PDF' }, { status: 500 })
+  }
 }

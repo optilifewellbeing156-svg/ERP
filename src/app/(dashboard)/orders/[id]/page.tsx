@@ -17,19 +17,26 @@ export default function OrderDetailPage() {
     fetch(`/api/orders/${id}`)
       .then(r => r.json())
       .then(data => { setOrder(data); setLoading(false) })
+      .catch(() => setLoading(false))
   }, [id])
 
   async function handleDownload() {
     setDownloading(true)
-    const res = await fetch(`/api/orders/${id}/pdf`)
-    const blob = await res.blob()
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `invoice-${id?.slice(0, 8)}.pdf`
-    a.click()
-    URL.revokeObjectURL(url)
-    setDownloading(false)
+    try {
+      const res = await fetch(`/api/orders/${id}/pdf`)
+      if (!res.ok) throw new Error(`PDF generation failed: ${res.status}`)
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `invoice-${id?.slice(0, 8)}.pdf`
+      a.click()
+      URL.revokeObjectURL(url)
+    } catch (err) {
+      console.error(err)
+    } finally {
+      setDownloading(false)
+    }
   }
 
   if (loading) return <div className="flex justify-center py-20"><Spinner size="lg" /></div>
