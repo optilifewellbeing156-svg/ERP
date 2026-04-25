@@ -14,10 +14,7 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json()
-    const { customerId, items } = body
-
-    const bodyCreatedById = body.createdById ?? null
+    const { customerId, items, createdById: bodyCreatedById, invoiceDate } = await request.json()
     const token = request.cookies.get(COOKIE_NAME)?.value
     const payload = token ? await verifyToken(token) : null
     const createdById = bodyCreatedById || payload?.userId || null
@@ -46,9 +43,12 @@ export async function POST(request: NextRequest) {
 
       return tx.order.create({
         data: {
+          id: crypto.randomUUID(),
           customerId,
           totalAmount,
           createdById,
+          status: 'PROCESSING',
+          createdAt: invoiceDate ? new Date(invoiceDate) : new Date(),
           items: { create: orderItemsData },
         },
         include: { customer: true, items: { include: { product: true } } },

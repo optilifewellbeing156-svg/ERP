@@ -14,6 +14,7 @@ export function OrderForm() {
   const [users, setUsers] = useState<{ id: string; username: string }[]>([])
   const [customerId, setCustomerId] = useState('')
   const [createdById, setCreatedById] = useState('')
+  const [invoiceDate, setInvoiceDate] = useState(() => new Date().toISOString().slice(0, 10)) // default today YYYY-MM-DD
   const [items, setItems] = useState<LineItem[]>([{ productId: '', quantity: 1 }])
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -47,7 +48,7 @@ export function OrderForm() {
       const res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ customerId, items, createdById: createdById || null }),
+        body: JSON.stringify({ customerId, items, createdById: createdById || null, invoiceDate }),
       })
       const data = await res.json()
       if (!res.ok) setError(data.error ?? 'Failed to create order')
@@ -82,6 +83,18 @@ export function OrderForm() {
           <option value="">Select user...</option>
           {users.map(u => <option key={u.id} value={u.id}>{u.username}</option>)}
         </select>
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">Invoice Date</label>
+        <input
+          type="date"
+          value={invoiceDate}
+          onChange={e => setInvoiceDate(e.target.value)}
+          max={new Date().toISOString().slice(0, 10)}
+          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-primary/30"
+          required
+        />
       </div>
 
       <div>
