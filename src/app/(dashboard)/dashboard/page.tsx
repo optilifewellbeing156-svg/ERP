@@ -26,15 +26,17 @@ export default function DashboardPage() {
   const [data, setData] = useState<DashboardData | null>(null)
   const [range, setRange] = useState<7 | 30>(30)
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
 
   useEffect(() => {
     fetch('/api/dashboard')
-      .then(r => r.json())
+      .then(r => { if (!r.ok) throw new Error(); return r.json() })
       .then(d => { setData(d); setLoading(false) })
-      .catch(() => setLoading(false))
+      .catch(() => { setError(true); setLoading(false) })
   }, [])
 
   if (loading) return <div className="flex justify-center py-20"><Spinner size="lg" /></div>
+  if (error) return <p className="text-center py-20 text-sm text-red-500">Failed to load dashboard data.</p>
   if (!data) return null
 
   const chartData = range === 7 ? data.dailyRevenue.slice(-7) : data.dailyRevenue
