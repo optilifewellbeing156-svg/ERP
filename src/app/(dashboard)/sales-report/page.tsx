@@ -72,9 +72,9 @@ export default function SalesReportPage() {
           {/* Stat Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {[
-              { icon: TrendingUp, label: 'Total Revenue', value: `₹${data.totalRevenue.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`, color: 'bg-primary' },
+              { icon: TrendingUp, label: 'Total Revenue', value: `£${data.totalRevenue.toLocaleString('en-GB', { minimumFractionDigits: 2 })}`, color: 'bg-primary' },
               { icon: ShoppingCart, label: 'Total Orders', value: String(data.totalOrders), color: 'bg-accent' },
-              { icon: BarChart3, label: 'Avg Order Value', value: `₹${data.avgOrderValue.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`, color: 'bg-sidebar' },
+              { icon: BarChart3, label: 'Avg Order Value', value: `£${data.avgOrderValue.toLocaleString('en-GB', { minimumFractionDigits: 2 })}`, color: 'bg-sidebar' },
             ].map(({ icon: Icon, label, value, color }) => (
               <div key={label} className="bg-white rounded-xl border border-gray-200 p-5 flex items-center gap-4">
                 <div className={`p-3 rounded-lg ${color}`}><Icon size={20} className="text-white" /></div>
@@ -112,8 +112,8 @@ export default function SalesReportPage() {
                       <td className="px-4 py-3 font-medium">{o.customer}</td>
                       <td className="px-4 py-3 text-center">{o.itemCount}</td>
                       <td className="px-4 py-3"><Badge variant={STATUS_VARIANT[o.status] ?? 'default'}>{o.status}</Badge></td>
-                      <td className="px-4 py-3 text-right font-medium">₹{o.totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
-                      <td className="px-4 py-3 text-gray-500">{new Date(o.createdAt).toLocaleDateString('en-IN')}</td>
+                      <td className="px-4 py-3 text-right font-medium">£{o.totalAmount.toLocaleString('en-GB', { minimumFractionDigits: 2 })}</td>
+                      <td className="px-4 py-3 text-gray-500">{new Date(o.createdAt).toLocaleDateString('en-GB')}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -140,7 +140,7 @@ export default function SalesReportPage() {
                     <tr key={i} className="hover:bg-gray-50">
                       <td className="px-4 py-3 font-medium">{p.name}</td>
                       <td className="px-4 py-3 text-center">{p.unitsSold}</td>
-                      <td className="px-4 py-3 text-right">₹{p.revenue.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
+                      <td className="px-4 py-3 text-right">£{p.revenue.toLocaleString('en-GB', { minimumFractionDigits: 2 })}</td>
                     </tr>
                   ))}
                 </tbody>

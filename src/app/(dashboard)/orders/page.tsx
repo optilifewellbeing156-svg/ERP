@@ -72,7 +72,7 @@ export default function OrdersPage() {
                 <tr key={o.id} className="hover:bg-gray-50">
                   <td className="px-4 py-3 font-mono text-xs">{o.id.slice(0, 8).toUpperCase()}</td>
                   <td className="px-4 py-3 font-medium">{o.customer?.name}</td>
-                  <td className="px-4 py-3">₹{Number(o.totalAmount).toFixed(2)}</td>
+                  <td className="px-4 py-3">£{Number(o.totalAmount).toFixed(2)}</td>
                   <td className="px-4 py-3">
                     {o.status ? (
                       <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${STATUS_BADGE[o.status] ?? 'bg-gray-100 text-gray-700'}`}>

@@ -46,7 +46,7 @@ export default function DashboardPage() {
       <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <StatCard icon={TrendingUp} label="Total Revenue" value={`₹${data.totalRevenue.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`} color="bg-primary" />
+        <StatCard icon={TrendingUp} label="Total Revenue" value={`£${data.totalRevenue.toLocaleString('en-GB', { minimumFractionDigits: 2 })}`} color="bg-primary" />
         <StatCard icon={ShoppingCart} label="Total Orders" value={String(data.totalOrders)} color="bg-accent" />
         <StatCard icon={AlertTriangle} label="Low Stock Items" value={String(data.lowStockProducts.length)} color="bg-amber-500" />
       </div>

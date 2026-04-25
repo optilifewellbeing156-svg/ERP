@@ -127,7 +127,7 @@ export default function CustomersPage() {
               <div key={o.id} className="border border-gray-200 rounded-lg p-4 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-xs text-gray-500">#{o.id.slice(0,8).toUpperCase()}</span>
-                  <span className="text-sm font-semibold text-primary">₹{Number(o.totalAmount).toFixed(2)}</span>
+                  <span className="text-sm font-semibold text-primary">£{Number(o.totalAmount).toFixed(2)}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
@@ -136,13 +136,13 @@ export default function CustomersPage() {
                     o.status === 'CANCELLED' || o.status === 'REFUNDED' ? 'bg-red-100 text-red-700' :
                     'bg-gray-100 text-gray-700'
                   }`}>{o.status ?? 'PROCESSING'}</span>
-                  <span className="text-xs text-gray-400">{new Date(o.createdAt).toLocaleDateString('en-IN')}</span>
+                  <span className="text-xs text-gray-400">{new Date(o.createdAt).toLocaleDateString('en-GB')}</span>
                 </div>
                 <ul className="text-xs text-gray-500 space-y-0.5 pt-1 border-t border-gray-100">
                   {o.items.map((item: any) => (
                     <li key={item.id} className="flex justify-between">
                       <span>{item.product?.name}</span>
-                      <span>×{item.quantity} — ₹{(Number(item.price) * item.quantity).toFixed(2)}</span>
+                      <span>×{item.quantity} — £{(Number(item.price) * item.quantity).toFixed(2)}</span>
                     </li>
                   ))}
                 </ul>

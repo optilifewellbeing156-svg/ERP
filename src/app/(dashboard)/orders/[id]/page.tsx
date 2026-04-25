@@ -82,7 +82,7 @@ export default function OrderDetailPage() {
           <div>
             <h1 className="text-2xl font-bold text-primary">OptiLifeWellbeing</h1>
             <p className="text-sm text-gray-500 mt-1">Invoice #{id?.slice(0, 8).toUpperCase()}</p>
-            <p className="text-sm text-gray-500">{new Date(order.createdAt).toLocaleDateString('en-IN', { dateStyle: 'long' })}</p>
+            <p className="text-sm text-gray-500">{new Date(order.createdAt).toLocaleDateString('en-GB', { dateStyle: 'long' })}</p>
           </div>
         </div>
 

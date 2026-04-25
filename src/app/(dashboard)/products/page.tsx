@@ -98,8 +98,8 @@ export default function ProductsPage() {
                   <tr key={p.id} className={lowStock ? 'bg-amber-50' : 'hover:bg-gray-50'}>
                     <td className="px-4 py-3 font-medium">{p.name}</td>
                     <td className="px-4 py-3 text-gray-500">{p.sku}</td>
-                    <td className="px-4 py-3">₹{Number(p.costPrice).toFixed(2)}</td>
-                    <td className="px-4 py-3">₹{Number(p.sellingPrice).toFixed(2)}</td>
+                    <td className="px-4 py-3">£{Number(p.costPrice).toFixed(2)}</td>
+                    <td className="px-4 py-3">£{Number(p.sellingPrice).toFixed(2)}</td>
                     <td className="px-4 py-3">
                       <span className="mr-2">{p.stockQuantity}</span>
                       {lowStock && <Badge variant="warning">Low Stock</Badge>}

@@ -146,7 +146,7 @@ export default function UsersPage() {
                   <td className="px-4 py-3">
                     <Badge variant={u.isActive ? 'success' : 'default'}>{u.isActive ? 'Active' : 'Inactive'}</Badge>
                   </td>
-                  <td className="px-4 py-3 text-gray-500">{new Date(u.createdAt).toLocaleDateString('en-IN')}</td>
+                  <td className="px-4 py-3 text-gray-500">{new Date(u.createdAt).toLocaleDateString('en-GB')}</td>
                   <td className="px-4 py-3">
                     <div className="flex items-center justify-end gap-2">
                       <button

@@ -54,10 +54,12 @@ model Order {
   customerId  String      @map("customer_id")
   createdById String?     @map("created_by_id")
   user        User?       @relation(fields: [createdById], references: [id])
-  totalAmount Decimal     @db.Decimal(10, 2) @map("total_amount")
-  status      OrderStatus @default(PROCESSING)
-  createdAt   DateTime    @default(now()) @map("created_at")
-  items       OrderItem[]
+  totalAmount    Decimal     @db.Decimal(10, 2) @map("total_amount")
+  status         OrderStatus @default(PROCESSING)
+  isPaid         Boolean     @default(false) @map("is_paid")
+  paymentMethod  String?     @map("payment_method")
+  createdAt      DateTime    @default(now()) @map("created_at")
+  items          OrderItem[]
 
   @@map("orders")
 }

@@ -153,7 +153,7 @@ export function OrderForm() {
                   className="w-20 px-3 py-2 border border-gray-300 rounded-lg text-sm text-center outline-none focus:ring-2 focus:ring-primary/30"
                 />
                 <span className="w-24 text-sm text-right text-gray-600">
-                  {product ? `₹${(Number(product.sellingPrice) * item.quantity).toFixed(2)}` : '—'}
+                  {product ? `£${(Number(product.sellingPrice) * item.quantity).toFixed(2)}` : '—'}
                 </span>
                 {items.length > 1 && (
                   <button type="button" onClick={() => removeLine(i)} className="text-gray-400 hover:text-red-500">
@@ -170,7 +170,7 @@ export function OrderForm() {
       </div>
 
       <div className="flex items-center justify-between pt-4 border-t">
-        <span className="text-lg font-semibold">Total: ₹{total.toFixed(2)}</span>
+        <span className="text-lg font-semibold">Total: £{total.toFixed(2)}</span>
         <div className="flex gap-3">
           <Button type="button" variant="secondary" onClick={() => router.push('/orders')}>Cancel</Button>
           <Button type="submit" loading={loading}>Create Invoice</Button>
