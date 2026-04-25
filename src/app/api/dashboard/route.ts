@@ -12,11 +12,11 @@ export async function GET() {
     }),
     prisma.$queryRaw<{ date: string; revenue: number }[]>`
       SELECT
-        DATE("createdAt")::text AS date,
-        SUM("totalAmount")::float AS revenue
-      FROM "Order"
-      WHERE "createdAt" >= NOW() - INTERVAL '30 days'
-      GROUP BY DATE("createdAt")
+        DATE(created_at)::text AS date,
+        SUM(total_amount)::float AS revenue
+      FROM orders
+      WHERE created_at >= NOW() - INTERVAL '30 days'
+      GROUP BY DATE(created_at)
       ORDER BY date ASC
     `,
   ])

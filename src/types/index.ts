@@ -34,6 +34,14 @@ export type Order = {
   items?: OrderItem[]
 }
 
+export type User = {
+  id: string
+  username: string
+  role: string
+  isActive: boolean
+  createdAt: string
+}
+
 export type DashboardData = {
   totalRevenue: number
   totalOrders: number

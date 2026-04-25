@@ -6,23 +6,23 @@ import { COOKIE_NAME, COOKIE_MAX_AGE } from '@/lib/constants'
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { email, password } = body
+    const { username, password } = body
 
-    if (!email || !password) {
-      return NextResponse.json({ error: 'Email and password are required' }, { status: 400 })
+    if (!username || !password) {
+      return NextResponse.json({ error: 'Username and password are required' }, { status: 400 })
     }
 
-    const user = await prisma.user.findUnique({ where: { email } })
+    const user = await prisma.user.findUnique({ where: { username } })
     if (!user) {
       return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 })
     }
 
-    const valid = await comparePassword(password, user.passwordHash)
+    const valid = await comparePassword(password, user.password)
     if (!valid) {
       return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 })
     }
 
-    const token = await signToken({ userId: user.id, email: user.email })
+    const token = await signToken({ userId: user.id, username: user.username })
     const response = NextResponse.json({ success: true }, { status: 200 })
     response.cookies.set(COOKIE_NAME, token, {
       httpOnly: true,

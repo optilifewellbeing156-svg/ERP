@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
+import { verifyToken } from '@/lib/auth'
+import { COOKIE_NAME } from '@/lib/constants'
 
 export async function GET() {
   const orders = await prisma.order.findMany({
@@ -12,6 +14,10 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
+    const token = request.cookies.get(COOKIE_NAME)?.value
+    const payload = token ? await verifyToken(token) : null
+    const createdById = payload?.userId ?? null
+
     const body = await request.json()
     const { customerId, items } = body
 
@@ -41,6 +47,7 @@ export async function POST(request: NextRequest) {
         data: {
           customerId,
           totalAmount,
+          createdById,
           items: { create: orderItemsData },
         },
         include: { customer: true, items: { include: { product: true } } },

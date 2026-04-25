@@ -31,11 +31,11 @@ describe('comparePassword', () => {
 
 describe('signToken / verifyToken', () => {
   it('round-trips a payload', async () => {
-    const payload = { userId: 'abc', email: 'a@b.com' }
+    const payload = { userId: 'abc', username: 'testuser' }
     const token = await signToken(payload)
     const result = await verifyToken(token)
     expect(result?.userId).toBe('abc')
-    expect(result?.email).toBe('a@b.com')
+    expect(result?.username).toBe('testuser')
   })
 
   it('returns null for a garbage token', async () => {
