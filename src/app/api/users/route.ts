@@ -10,6 +10,7 @@ export async function GET() {
       role: true,
       isActive: true,
       commissionRate: true,
+      permissions: true,
       createdAt: true,
     },
     orderBy: { createdAt: 'asc' },
@@ -19,7 +20,7 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    const { username, password, role, commissionRate } = await request.json()
+    const { username, password, role, commissionRate, permissions } = await request.json()
     if (!username || !password) {
       return NextResponse.json({ error: 'Username and password required' }, { status: 400 })
     }
@@ -40,6 +41,7 @@ export async function POST(request: NextRequest) {
         password: hash,
         role: role === 'ADMIN' ? 'ADMIN' : 'USER',
         commissionRate: commissionRate ?? 0,
+        permissions: Array.isArray(permissions) ? permissions : [],
       },
       select: {
         id: true,
@@ -47,6 +49,7 @@ export async function POST(request: NextRequest) {
         role: true,
         isActive: true,
         commissionRate: true,
+        permissions: true,
         createdAt: true,
       },
     })

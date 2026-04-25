@@ -15,6 +15,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Name is required' }, { status: 400 })
     }
 
+    // Duplicate check
+    if (phone) {
+      const byPhone = await prisma.customer.findFirst({ where: { phone } })
+      if (byPhone) return NextResponse.json({ error: `A customer with phone ${phone} already exists` }, { status: 409 })
+    }
+    const byName = await prisma.customer.findFirst({ where: { name: { equals: name, mode: 'insensitive' } } })
+    if (byName) return NextResponse.json({ error: `A customer named "${name}" already exists` }, { status: 409 })
+
     const customer = await prisma.customer.create({ data: { name, phone, email, address } })
     return NextResponse.json(customer, { status: 201 })
   } catch {

@@ -11,6 +11,17 @@ export async function GET(_: NextRequest, { params }: { params: { id: string } }
 export async function PUT(request: NextRequest, { params }: { params: { id: string } }) {
   try {
     const body = await request.json()
+    const { name, phone } = body
+
+    if (phone) {
+      const byPhone = await prisma.customer.findFirst({ where: { phone, NOT: { id: params.id } } })
+      if (byPhone) return NextResponse.json({ error: `Another customer with phone ${phone} already exists` }, { status: 409 })
+    }
+    if (name) {
+      const byName = await prisma.customer.findFirst({ where: { name: { equals: name, mode: 'insensitive' }, NOT: { id: params.id } } })
+      if (byName) return NextResponse.json({ error: `Another customer named "${name}" already exists` }, { status: 409 })
+    }
+
     const customer = await prisma.customer.update({
       where: { id: params.id },
       data: { name: body.name, phone: body.phone, email: body.email, address: body.address },

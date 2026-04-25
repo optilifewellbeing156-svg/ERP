@@ -19,7 +19,52 @@ export async function middleware(request: NextRequest) {
   }
 
   try {
-    await jwtVerify(token, getSecret())
+    const { payload } = await jwtVerify(token, getSecret())
+
+    const role = typeof payload.role === 'string' ? payload.role : 'USER'
+    const permissions = Array.isArray(payload.permissions) ? payload.permissions as string[] : []
+
+    // ADMIN bypasses all permission checks
+    if (role === 'ADMIN') {
+      return NextResponse.next()
+    }
+
+    // For USER role, check permissions
+    const pathname = request.nextUrl.pathname
+
+    const routePermissions: Record<string, string> = {
+      '/dashboard': 'dashboard',
+      '/products': 'products',
+      '/customers': 'customers',
+      '/orders': 'orders',
+      '/sales-report': 'sales-report',
+      '/api/products': 'products',
+      '/api/customers': 'customers',
+      '/api/orders': 'orders',
+      '/api/dashboard': 'dashboard',
+      '/api/sales-report': 'sales-report',
+      '/users': 'ADMIN_ONLY',
+      '/api/users': 'ADMIN_ONLY',
+    }
+
+    for (const [prefix, requiredPerm] of Object.entries(routePermissions)) {
+      if (pathname.startsWith(prefix)) {
+        if (requiredPerm === 'ADMIN_ONLY') {
+          if (pathname.startsWith('/api/')) {
+            return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+          }
+          return NextResponse.redirect(new URL('/dashboard', request.url))
+        }
+        if (!permissions.includes(requiredPerm)) {
+          if (pathname.startsWith('/api/')) {
+            return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+          }
+          return NextResponse.redirect(new URL('/dashboard', request.url))
+        }
+        break
+      }
+    }
+
     return NextResponse.next()
   } catch {
     if (request.nextUrl.pathname.startsWith('/api/')) {
@@ -41,6 +86,7 @@ export const config = {
     '/api/orders/:path*',
     '/api/users/:path*',
     '/api/dashboard',
+    '/api/auth/me',
     '/sales-report/:path*',
     '/api/sales-report',
   ],

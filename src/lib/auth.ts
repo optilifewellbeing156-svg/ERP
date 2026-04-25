@@ -17,20 +17,25 @@ export async function comparePassword(password: string, hash: string): Promise<b
   return bcrypt.compare(password, hash)
 }
 
-export async function signToken(payload: { userId: string; username: string }): Promise<string> {
-  return new SignJWT(payload)
+export async function signToken(payload: { userId: string; username: string; role: string; permissions: string[] }): Promise<string> {
+  return new SignJWT(payload as Record<string, unknown>)
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime('7d')
     .sign(getSecret())
 }
 
-export async function verifyToken(token: string): Promise<{ userId: string; username: string } | null> {
+export async function verifyToken(token: string): Promise<{ userId: string; username: string; role: string; permissions: string[] } | null> {
   try {
     const { payload } = await jwtVerify(token, getSecret())
-    const { userId, username } = payload
+    const { userId, username, role, permissions } = payload
     if (typeof userId !== 'string' || typeof username !== 'string') return null
-    return { userId, username }
+    return {
+      userId,
+      username,
+      role: typeof role === 'string' ? role : 'USER',
+      permissions: Array.isArray(permissions) ? permissions as string[] : [],
+    }
   } catch {
     return null
   }

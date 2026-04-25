@@ -17,8 +17,11 @@ export async function POST(request: NextRequest) {
 
   try {
     const hashedPassword = await hashPassword(password)
-    const user = await prisma.user.create({ data: { id: crypto.randomUUID(), username, password: hashedPassword } })
-    const token = await signToken({ userId: user.id, username: user.username })
+    const user = await prisma.user.create({
+      data: { id: crypto.randomUUID(), username, password: hashedPassword },
+      select: { id: true, username: true, role: true, permissions: true },
+    })
+    const token = await signToken({ userId: user.id, username: user.username, role: user.role, permissions: user.permissions })
 
     const response = NextResponse.json({ success: true }, { status: 201 })
     response.cookies.set(COOKIE_NAME, token, {

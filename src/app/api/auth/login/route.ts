@@ -12,7 +12,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Username and password are required' }, { status: 400 })
     }
 
-    const user = await prisma.user.findUnique({ where: { username } })
+    const user = await prisma.user.findUnique({
+      where: { username },
+      select: { id: true, username: true, password: true, role: true, permissions: true },
+    })
     if (!user) {
       return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 })
     }
@@ -22,7 +25,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 })
     }
 
-    const token = await signToken({ userId: user.id, username: user.username })
+    const token = await signToken({ userId: user.id, username: user.username, role: user.role, permissions: user.permissions })
     const response = NextResponse.json({ success: true }, { status: 200 })
     response.cookies.set(COOKIE_NAME, token, {
       httpOnly: true,

@@ -31,7 +31,7 @@ describe('comparePassword', () => {
 
 describe('signToken / verifyToken', () => {
   it('round-trips a payload', async () => {
-    const payload = { userId: 'abc', username: 'testuser' }
+    const payload = { userId: 'abc', username: 'testuser', role: 'USER', permissions: ['dashboard'] }
     const token = await signToken(payload)
     const result = await verifyToken(token)
     expect(result?.userId).toBe('abc')

@@ -1,6 +1,6 @@
 'use client'
 import { useState, useEffect, useCallback } from 'react'
-import { Pencil, Trash2, Plus } from 'lucide-react'
+import { Pencil, Trash2, Plus, History } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
 import { SlideOver } from '@/components/ui/SlideOver'
@@ -16,6 +16,9 @@ export default function CustomersPage() {
   const [editing, setEditing] = useState<Customer | undefined>()
   const [deleteTarget, setDeleteTarget] = useState<Customer | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [historyCustomer, setHistoryCustomer] = useState<Customer | null>(null)
+  const [history, setHistory] = useState<any[]>([])
+  const [historyLoading, setHistoryLoading] = useState(false)
 
   const fetchCustomers = useCallback(async () => {
     setLoading(true)
@@ -31,6 +34,14 @@ export default function CustomersPage() {
     (c.phone ?? '').includes(search) ||
     (c.email ?? '').toLowerCase().includes(search.toLowerCase())
   )
+
+  async function openHistory(c: Customer) {
+    setHistoryCustomer(c)
+    setHistoryLoading(true)
+    const res = await fetch(`/api/customers/${c.id}/orders`)
+    setHistory(await res.json())
+    setHistoryLoading(false)
+  }
 
   async function handleDelete() {
     if (!deleteTarget) return
@@ -82,6 +93,9 @@ export default function CustomersPage() {
                   <td className="px-4 py-3 text-gray-500">{c.address ?? '—'}</td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2 justify-end">
+                      <button onClick={() => openHistory(c)} className="text-gray-400 hover:text-primary" title="Order history">
+                        <History size={15} />
+                      </button>
                       <button onClick={() => { setEditing(c); setSlideOpen(true) }} className="text-gray-400 hover:text-primary">
                         <Pencil size={15} />
                       </button>
@@ -99,6 +113,43 @@ export default function CustomersPage() {
 
       <SlideOver open={slideOpen} title={editing ? 'Edit Customer' : 'Add Customer'} onClose={() => setSlideOpen(false)}>
         <CustomerForm initial={editing} onSuccess={() => { setSlideOpen(false); fetchCustomers() }} />
+      </SlideOver>
+
+      <SlideOver open={!!historyCustomer} onClose={() => setHistoryCustomer(null)} title={`${historyCustomer?.name} — Order History`}>
+        {historyLoading ? (
+          <div className="flex justify-center py-12"><Spinner /></div>
+        ) : history.length === 0 ? (
+          <p className="text-sm text-gray-400 text-center py-12">No orders yet.</p>
+        ) : (
+          <div className="space-y-3">
+            <p className="text-xs text-gray-500">{history.length} order{history.length !== 1 ? 's' : ''} total</p>
+            {history.map((o: any) => (
+              <div key={o.id} className="border border-gray-200 rounded-lg p-4 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-xs text-gray-500">#{o.id.slice(0,8).toUpperCase()}</span>
+                  <span className="text-sm font-semibold text-primary">₹{Number(o.totalAmount).toFixed(2)}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
+                    o.status === 'DELIVERED' ? 'bg-green-100 text-green-700' :
+                    o.status === 'PROCESSING' ? 'bg-yellow-100 text-yellow-700' :
+                    o.status === 'CANCELLED' || o.status === 'REFUNDED' ? 'bg-red-100 text-red-700' :
+                    'bg-gray-100 text-gray-700'
+                  }`}>{o.status ?? 'PROCESSING'}</span>
+                  <span className="text-xs text-gray-400">{new Date(o.createdAt).toLocaleDateString('en-IN')}</span>
+                </div>
+                <ul className="text-xs text-gray-500 space-y-0.5 pt-1 border-t border-gray-100">
+                  {o.items.map((item: any) => (
+                    <li key={item.id} className="flex justify-between">
+                      <span>{item.product?.name}</span>
+                      <span>×{item.quantity} — ₹{(Number(item.price) * item.quantity).toFixed(2)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        )}
       </SlideOver>
 
       <Modal open={!!deleteTarget} title="Delete Customer" onClose={() => setDeleteTarget(null)}>
