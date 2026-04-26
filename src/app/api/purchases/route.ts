@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 
+export const dynamic = 'force-dynamic'
+
 export async function GET() {
   const purchases = await prisma.purchase.findMany({
     include: { product: { select: { id: true, name: true, sku: true } } },

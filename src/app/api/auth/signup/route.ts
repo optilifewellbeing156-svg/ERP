@@ -4,6 +4,8 @@ import { hashPassword, signToken } from '@/lib/auth'
 import { COOKIE_NAME, COOKIE_MAX_AGE } from '@/lib/constants'
 import { Prisma } from '@prisma/client'
 
+export const dynamic = 'force-dynamic'
+
 export async function POST(request: NextRequest) {
   const body = await request.json()
   const { username, password } = body

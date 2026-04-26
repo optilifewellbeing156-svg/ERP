@@ -5,6 +5,8 @@ import { InvoicePDF } from '@/components/features/orders/InvoicePDF'
 import React from 'react'
 import type { DocumentProps } from '@react-pdf/renderer'
 
+export const dynamic = 'force-dynamic'
+
 export async function GET(_: NextRequest, { params }: { params: { id: string } }) {
   const order = await prisma.order.findUnique({
     where: { id: params.id },

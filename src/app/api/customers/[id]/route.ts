@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { Prisma } from '@prisma/client'
 
+export const dynamic = 'force-dynamic'
+
 export async function GET(_: NextRequest, { params }: { params: { id: string } }) {
   const customer = await prisma.customer.findUnique({ where: { id: params.id } })
   if (!customer) return NextResponse.json({ error: 'Not found' }, { status: 404 })

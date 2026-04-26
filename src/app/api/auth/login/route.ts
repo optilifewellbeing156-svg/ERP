@@ -3,6 +3,8 @@ import { prisma } from '@/lib/prisma'
 import { comparePassword, signToken } from '@/lib/auth'
 import { COOKIE_NAME, COOKIE_MAX_AGE } from '@/lib/constants'
 
+export const dynamic = 'force-dynamic'
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()

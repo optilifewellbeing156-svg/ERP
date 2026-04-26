@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { LOW_STOCK_THRESHOLD } from '@/lib/constants'
 
+export const dynamic = 'force-dynamic'
+
 export async function GET() {
   const [revenueResult, totalOrders, lowStockProducts, dailyRevenue] = await Promise.all([
     prisma.order.aggregate({ _sum: { totalAmount: true } }),

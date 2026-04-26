@@ -3,6 +3,8 @@ import { prisma } from '@/lib/prisma'
 import { verifyToken } from '@/lib/auth'
 import { COOKIE_NAME } from '@/lib/constants'
 
+export const dynamic = 'force-dynamic'
+
 async function requireAdmin(request: NextRequest) {
   const token = request.cookies.get(COOKIE_NAME)?.value
   const payload = token ? await verifyToken(token) : null

@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import bcrypt from 'bcrypt'
 import { prisma } from '@/lib/prisma'
 
+export const dynamic = 'force-dynamic'
+
 export async function PUT(request: NextRequest, { params }: { params: { id: string } }) {
   try {
     const { username, role, commissionRate, isActive, permissions, password } = await request.json()

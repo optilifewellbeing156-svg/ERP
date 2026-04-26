@@ -3,6 +3,8 @@ import { prisma } from '@/lib/prisma'
 import { verifyToken } from '@/lib/auth'
 import { COOKIE_NAME } from '@/lib/constants'
 
+export const dynamic = 'force-dynamic'
+
 export async function GET() {
   const orders = await prisma.order.findMany({
     include: { customer: { select: { name: true } } },
