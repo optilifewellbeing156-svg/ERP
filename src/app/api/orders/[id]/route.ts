@@ -15,7 +15,28 @@ export async function GET(_: NextRequest, { params }: { params: { id: string } }
 
 export async function DELETE(_: NextRequest, { params }: { params: { id: string } }) {
   try {
-    await prisma.order.delete({ where: { id: params.id } })
+    const order = await prisma.order.findUnique({
+      where: { id: params.id },
+      include: { items: true },
+    })
+    if (!order) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+
+    const cancelledStatuses = ['CANCELLED', 'REFUNDED']
+    const isActive = !cancelledStatuses.includes(order.status)
+
+    // Only restore stock if order was still active (not already cancelled/refunded)
+    const ops: any[] = []
+    if (isActive) {
+      for (const item of order.items) {
+        ops.push(prisma.product.update({
+          where: { id: item.productId },
+          data: { stockQuantity: { increment: item.quantity } },
+        }))
+      }
+    }
+    ops.push(prisma.order.delete({ where: { id: params.id } }))
+
+    await prisma.$transaction(ops)
     return NextResponse.json({ success: true })
   } catch (e: any) {
     if (e?.code === 'P2025') return NextResponse.json({ error: 'Not found' }, { status: 404 })
@@ -32,55 +53,116 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
     if (status && !items && !customerId) {
       const validStatuses = ['PROCESSING', 'PROCESSED', 'DELIVERED', 'CANCELLED', 'REFUNDED']
       if (!validStatuses.includes(status)) return NextResponse.json({ error: 'Invalid status' }, { status: 400 })
-      const order = await prisma.order.update({
-        where: { id: params.id },
-        data: { status, ...(isPaid !== undefined && { isPaid }) },
-        include: { customer: true, items: { include: { product: true } } },
-      })
-      return NextResponse.json(order)
-    }
 
-    // Full order update in transaction
-    const updated = await prisma.$transaction(async tx => {
-      // 1. Get existing order with items
-      const existing = await tx.order.findUnique({
+      // Fetch current order to check status transition
+      const current = await prisma.order.findUnique({
         where: { id: params.id },
         include: { items: true },
       })
-      if (!existing) throw new Error('NOT_FOUND')
+      if (!current) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
-      // 2. Restore stock for all existing items
-      for (const item of existing.items) {
-        await tx.product.update({
+      const cancelledStatuses = ['CANCELLED', 'REFUNDED']
+      const wasActive = !cancelledStatuses.includes(current.status)
+      const willBeActive = !cancelledStatuses.includes(status)
+
+      const stockOps: any[] = []
+
+      if (wasActive && !willBeActive) {
+        // Active → Cancelled/Refunded: restore stock
+        for (const item of current.items) {
+          stockOps.push(prisma.product.update({
+            where: { id: item.productId },
+            data: { stockQuantity: { increment: item.quantity } },
+          }))
+        }
+      } else if (!wasActive && willBeActive) {
+        // Cancelled/Refunded → Active: re-deduct stock
+        for (const item of current.items) {
+          stockOps.push(prisma.product.update({
+            where: { id: item.productId },
+            data: { stockQuantity: { decrement: item.quantity } },
+          }))
+        }
+      }
+
+      const results = await prisma.$transaction([
+        ...stockOps,
+        prisma.order.update({
+          where: { id: params.id },
+          data: { status, ...(isPaid !== undefined && { isPaid }) },
+          include: { customer: true, items: { include: { product: true } } },
+        }),
+      ])
+
+      return NextResponse.json(results[results.length - 1])
+    }
+
+    // --- All reads + validation OUTSIDE the transaction ---
+
+    // 1. Fetch existing order
+    const existing = await prisma.order.findUnique({
+      where: { id: params.id },
+      include: { items: true },
+    })
+    if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+
+    // 2. Fetch all affected products in one query
+    const newProductIds = items.map((i: any) => i.productId)
+    const oldProductIds = existing.items.map(i => i.productId)
+    const allProductIds = [...new Set([...newProductIds, ...oldProductIds])]
+    const products = await prisma.product.findMany({ where: { id: { in: allProductIds } } })
+    const productMap = new Map(products.map(p => [p.id, p]))
+
+    // 3. Calculate effective stock (current + restored old - new)
+    const stockDelta = new Map<string, number>()
+    for (const item of existing.items) {
+      stockDelta.set(item.productId, (stockDelta.get(item.productId) ?? 0) + item.quantity)
+    }
+    for (const item of items) {
+      stockDelta.set(item.productId, (stockDelta.get(item.productId) ?? 0) - item.quantity)
+    }
+
+    // 4. Validate stock
+    for (const item of items) {
+      const product = productMap.get(item.productId)
+      if (!product) return NextResponse.json({ error: `Product not found` }, { status: 400 })
+      const effectiveStock = Number(product.stockQuantity) + (stockDelta.get(item.productId) ?? 0) + item.quantity
+      const netChange = stockDelta.get(item.productId) ?? 0
+      const availableAfterRestore = Number(product.stockQuantity) + existing.items.filter(i => i.productId === item.productId).reduce((s, i) => s + i.quantity, 0)
+      if (availableAfterRestore < item.quantity) {
+        return NextResponse.json({ error: `Insufficient stock for "${product.name}"` }, { status: 400 })
+      }
+    }
+
+    // 5. Build order items data (use manually provided price if given, else product selling price)
+    let totalAmount = 0
+    const orderItemsData = items.map((item: any) => {
+      const product = productMap.get(item.productId)!
+      const unitPrice = item.price !== undefined && Number(item.price) >= 0 ? Number(item.price) : Number(product.sellingPrice)
+      totalAmount += unitPrice * item.quantity
+      return { productId: item.productId, quantity: item.quantity, price: unitPrice }
+    })
+
+    // --- Minimal transaction: only writes ---
+    const updated = await prisma.$transaction([
+      // Delete old items
+      prisma.orderItem.deleteMany({ where: { orderId: params.id } }),
+      // Restore stock for old items
+      ...existing.items.map(item =>
+        prisma.product.update({
           where: { id: item.productId },
           data: { stockQuantity: { increment: item.quantity } },
         })
-      }
-
-      // 3. Validate new items and build order items data
-      let totalAmount = 0
-      const orderItemsData = []
-      for (const item of items) {
-        const product = await tx.product.findUnique({ where: { id: item.productId } })
-        if (!product) throw new Error(`Product ${item.productId} not found`)
-        if (product.stockQuantity < item.quantity) throw new Error(`Insufficient stock for "${product.name}"`)
-        totalAmount += Number(product.sellingPrice) * item.quantity
-        orderItemsData.push({ productId: item.productId, quantity: item.quantity, price: product.sellingPrice })
-      }
-
-      // 4. Delete existing order items
-      await tx.orderItem.deleteMany({ where: { orderId: params.id } })
-
-      // 5. Deduct stock for new items
-      for (const item of items) {
-        await tx.product.update({
+      ),
+      // Deduct stock for new items
+      ...items.map((item: any) =>
+        prisma.product.update({
           where: { id: item.productId },
           data: { stockQuantity: { decrement: item.quantity } },
         })
-      }
-
-      // 6. Update the order
-      return tx.order.update({
+      ),
+      // Update order + create new items
+      prisma.order.update({
         where: { id: params.id },
         data: {
           customerId: customerId ?? existing.customerId,
@@ -96,10 +178,11 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
           customer: true,
           items: { include: { product: { select: { name: true } } } },
         },
-      })
-    })
+      }),
+    ])
 
-    return NextResponse.json(updated)
+    // Last element is the updated order
+    return NextResponse.json(updated[updated.length - 1])
   } catch (e: any) {
     if (e?.message === 'NOT_FOUND' || e?.code === 'P2025') return NextResponse.json({ error: 'Not found' }, { status: 404 })
     if (e?.message?.startsWith('Insufficient stock') || e?.message?.includes('not found')) {

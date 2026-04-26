@@ -10,14 +10,14 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { name, sku, costPrice, sellingPrice, stockQuantity } = body
+    const { name, sku, costPrice, sellingPrice, stockQuantity, lowStockThreshold } = body
 
     if (!name || !sku || costPrice == null || sellingPrice == null) {
       return NextResponse.json({ error: 'name, sku, costPrice, and sellingPrice are required' }, { status: 400 })
     }
 
     const product = await prisma.product.create({
-      data: { name, sku, costPrice, sellingPrice, stockQuantity: stockQuantity ?? 0 },
+      data: { name, sku, costPrice, sellingPrice, stockQuantity: stockQuantity ?? 0, lowStockThreshold: lowStockThreshold ?? 10 },
     })
     return NextResponse.json(product, { status: 201 })
   } catch (error) {

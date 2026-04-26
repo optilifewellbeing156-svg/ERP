@@ -19,6 +19,9 @@ export default function OrdersPage() {
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
   const [isAdmin, setIsAdmin] = useState(false)
+  const [canCreate, setCanCreate] = useState(false)
+  const [canEdit, setCanEdit] = useState(false)
+  const [canDelete, setCanDelete] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<Order | null>(null)
   const [deleting, setDeleting] = useState(false)
 
@@ -32,7 +35,14 @@ export default function OrdersPage() {
   useEffect(() => { fetchOrders() }, [fetchOrders])
 
   useEffect(() => {
-    fetch('/api/auth/me').then(r => r.ok ? r.json() : null).then(d => { if (d?.role === 'ADMIN') setIsAdmin(true) })
+    fetch('/api/auth/me').then(r => r.ok ? r.json() : null).then(d => {
+      if (!d) return
+      const admin = d.role === 'ADMIN'
+      setIsAdmin(admin)
+      setCanCreate(admin || d.permissions?.includes('create-orders'))
+      setCanEdit(admin || d.permissions?.includes('edit-orders'))
+      setCanDelete(admin || d.permissions?.includes('delete-orders'))
+    })
   }, [])
 
   async function handleDelete() {
@@ -48,9 +58,11 @@ export default function OrdersPage() {
     <div>
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold text-gray-900">Orders</h1>
-        <Link href="/orders/new">
-          <Button className="flex items-center gap-2"><Plus size={16} /> New Order</Button>
-        </Link>
+        {canCreate && (
+          <Link href="/orders/new">
+            <Button className="flex items-center gap-2"><Plus size={16} /> New Order</Button>
+          </Link>
+        )}
       </div>
 
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
@@ -93,14 +105,15 @@ export default function OrdersPage() {
                       <Link href={`/orders/${o.id}`} className="inline-flex items-center gap-1 text-primary hover:underline text-xs">
                         <Eye size={13} /> View
                       </Link>
-                      {isAdmin && (
-                        <>
-                          <Link href={`/orders/${o.id}/edit`} className="p-1.5 rounded text-gray-500 hover:bg-gray-100 inline-flex">
-                            <Pencil size={14} />
-                          </Link>
-                          <button onClick={() => setDeleteTarget(o)}
-                            className="p-1.5 rounded text-red-500 hover:bg-red-50"><Trash2 size={14} /></button>
-                        </>
+                      {canEdit && (
+                        <Link href={`/orders/${o.id}/edit`} className="p-1.5 rounded text-gray-500 hover:bg-gray-100 inline-flex">
+                          <Pencil size={14} />
+                        </Link>
+                      )}
+                      {canDelete && (
+                        <button onClick={() => setDeleteTarget(o)} className="p-1.5 rounded text-red-500 hover:bg-red-50">
+                          <Trash2 size={14} />
+                        </button>
                       )}
                     </div>
                   </td>

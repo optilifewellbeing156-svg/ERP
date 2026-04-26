@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { verifyToken } from '@/lib/auth'
 import { COOKIE_NAME } from '@/lib/constants'
@@ -23,27 +22,44 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'customerId and at least one item are required' }, { status: 400 })
     }
 
-    const order = await prisma.$transaction(async tx => {
-      let totalAmount = new Prisma.Decimal(0)
-      const orderItemsData: Prisma.OrderItemUncheckedCreateWithoutOrderInput[] = []
+    // --- All reads + validation OUTSIDE the transaction ---
 
-      for (const item of items as { productId: string; quantity: number }[]) {
-        const product = await tx.product.findUnique({ where: { id: item.productId } })
-        if (!product) throw new Error(`Product ${item.productId} not found`)
-        if (product.stockQuantity < item.quantity) {
-          throw new Error(`Insufficient stock for "${product.name}"`)
-        }
-        totalAmount = totalAmount.add(new Prisma.Decimal(item.quantity).mul(product.sellingPrice))
-        orderItemsData.push({ productId: item.productId, quantity: item.quantity, price: product.sellingPrice })
-        await tx.product.update({
+    // 1. Fetch all products in one query
+    const productIds = (items as { productId: string; quantity: number }[]).map(i => i.productId)
+    const products = await prisma.product.findMany({ where: { id: { in: productIds } } })
+    const productMap = new Map(products.map(p => [p.id, p]))
+
+    // 2. Validate stock and build order items
+    let totalAmount = 0
+    const orderItemsData: { productId: string; quantity: number; price: number }[] = []
+
+    for (const item of items as { productId: string; quantity: number; price?: number }[]) {
+      const product = productMap.get(item.productId)
+      if (!product) return NextResponse.json({ error: `Product not found` }, { status: 400 })
+      if (product.stockQuantity < item.quantity) {
+        return NextResponse.json({ error: `Insufficient stock for "${product.name}"` }, { status: 400 })
+      }
+      // Use manually provided price if given, otherwise fall back to product's selling price
+      const unitPrice = item.price !== undefined && item.price >= 0 ? item.price : Number(product.sellingPrice)
+      totalAmount += unitPrice * item.quantity
+      orderItemsData.push({ productId: item.productId, quantity: item.quantity, price: unitPrice })
+    }
+
+    // --- Minimal batch transaction: writes only ---
+    const orderId = crypto.randomUUID()
+
+    const results = await prisma.$transaction([
+      // Deduct stock for each item
+      ...(items as { productId: string; quantity: number }[]).map(item =>
+        prisma.product.update({
           where: { id: item.productId },
           data: { stockQuantity: { decrement: item.quantity } },
         })
-      }
-
-      return tx.order.create({
+      ),
+      // Create the order with items
+      prisma.order.create({
         data: {
-          id: crypto.randomUUID(),
+          id: orderId,
           customerId,
           totalAmount,
           createdById,
@@ -54,9 +70,11 @@ export async function POST(request: NextRequest) {
           items: { create: orderItemsData },
         },
         include: { customer: true, items: { include: { product: true } } },
-      })
-    })
+      }),
+    ])
 
+    // Last element is the created order
+    const order = results[results.length - 1]
     return NextResponse.json(order, { status: 201 })
   } catch (error) {
     const msg = error instanceof Error ? error.message : 'Internal server error'

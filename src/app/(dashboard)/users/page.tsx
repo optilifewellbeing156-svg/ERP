@@ -213,28 +213,59 @@ export default function UsersPage() {
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">Permissions</label>
-            <div className="space-y-2 border border-gray-200 rounded-lg p-3 bg-gray-50">
-              {form.role === 'ADMIN' ? (
+            {form.role === 'ADMIN' ? (
+              <div className="border border-gray-200 rounded-lg p-3 bg-gray-50">
                 <p className="text-xs text-gray-500 italic">ADMIN has full access — no restrictions</p>
-              ) : (
-                PERMISSIONS.map(p => (
-                  <label key={p.key} className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={form.permissions.includes(p.key)}
-                      onChange={e => setForm(f => ({
-                        ...f,
-                        permissions: e.target.checked
-                          ? [...f.permissions, p.key]
-                          : f.permissions.filter(x => x !== p.key)
-                      }))}
-                      className="w-4 h-4 accent-primary"
-                    />
-                    <span className="text-sm text-gray-700">{p.label}</span>
-                  </label>
-                ))
-              )}
-            </div>
+              </div>
+            ) : (
+              <div className="border border-gray-200 rounded-lg bg-gray-50 overflow-hidden">
+                {/* Group permissions by section */}
+                {Array.from(new Set(PERMISSIONS.map(p => p.group))).map(group => {
+                  const groupPerms = PERMISSIONS.filter(p => p.group === group)
+                  const allChecked = groupPerms.every(p => form.permissions.includes(p.key))
+                  const someChecked = groupPerms.some(p => form.permissions.includes(p.key))
+                  return (
+                    <div key={group} className="border-b border-gray-200 last:border-b-0">
+                      {/* Group header with select-all */}
+                      <div className="flex items-center justify-between px-3 py-2 bg-gray-100">
+                        <span className="text-xs font-semibold text-gray-600 uppercase tracking-wide">{group}</span>
+                        <button
+                          type="button"
+                          onClick={() => setForm(f => ({
+                            ...f,
+                            permissions: allChecked
+                              ? f.permissions.filter(k => !groupPerms.map(p => p.key).includes(k as any))
+                              : [...new Set([...f.permissions, ...groupPerms.map(p => p.key)])]
+                          }))}
+                          className="text-xs text-primary hover:underline"
+                        >
+                          {allChecked ? 'Deselect all' : 'Select all'}
+                        </button>
+                      </div>
+                      {/* Permission checkboxes */}
+                      <div className="px-3 py-2 space-y-2">
+                        {groupPerms.map(p => (
+                          <label key={p.key} className="flex items-center gap-2 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={form.permissions.includes(p.key)}
+                              onChange={e => setForm(f => ({
+                                ...f,
+                                permissions: e.target.checked
+                                  ? [...f.permissions, p.key]
+                                  : f.permissions.filter(x => x !== p.key)
+                              }))}
+                              className="w-4 h-4 accent-primary"
+                            />
+                            <span className="text-sm text-gray-700">{p.label}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
           </div>
           <Input
             label="Commission Rate (%)"

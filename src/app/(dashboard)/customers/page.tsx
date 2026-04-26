@@ -19,6 +19,7 @@ export default function CustomersPage() {
   const [historyCustomer, setHistoryCustomer] = useState<Customer | null>(null)
   const [history, setHistory] = useState<any[]>([])
   const [historyLoading, setHistoryLoading] = useState(false)
+  const [canManage, setCanManage] = useState(false)
 
   const fetchCustomers = useCallback(async () => {
     setLoading(true)
@@ -28,6 +29,12 @@ export default function CustomersPage() {
   }, [])
 
   useEffect(() => { fetchCustomers() }, [fetchCustomers])
+
+  useEffect(() => {
+    fetch('/api/auth/me').then(r => r.ok ? r.json() : null).then(d => {
+      if (d) setCanManage(d.role === 'ADMIN' || d.permissions?.includes('manage-customers'))
+    })
+  }, [])
 
   const filtered = customers.filter(c =>
     c.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -56,9 +63,11 @@ export default function CustomersPage() {
     <div>
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold text-gray-900">Customers</h1>
-        <Button onClick={() => { setEditing(undefined); setSlideOpen(true) }} className="flex items-center gap-2">
-          <Plus size={16} /> Add Customer
-        </Button>
+        {canManage && (
+          <Button onClick={() => { setEditing(undefined); setSlideOpen(true) }} className="flex items-center gap-2">
+            <Plus size={16} /> Add Customer
+          </Button>
+        )}
       </div>
 
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
@@ -96,12 +105,16 @@ export default function CustomersPage() {
                       <button onClick={() => openHistory(c)} className="text-gray-400 hover:text-primary" title="Order history">
                         <History size={15} />
                       </button>
-                      <button onClick={() => { setEditing(c); setSlideOpen(true) }} className="text-gray-400 hover:text-primary">
-                        <Pencil size={15} />
-                      </button>
-                      <button onClick={() => setDeleteTarget(c)} className="text-gray-400 hover:text-red-500">
-                        <Trash2 size={15} />
-                      </button>
+                      {canManage && (
+                        <>
+                          <button onClick={() => { setEditing(c); setSlideOpen(true) }} className="text-gray-400 hover:text-primary">
+                            <Pencil size={15} />
+                          </button>
+                          <button onClick={() => setDeleteTarget(c)} className="text-gray-400 hover:text-red-500">
+                            <Trash2 size={15} />
+                          </button>
+                        </>
+                      )}
                     </div>
                   </td>
                 </tr>

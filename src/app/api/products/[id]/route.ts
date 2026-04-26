@@ -11,10 +11,10 @@ export async function GET(_: NextRequest, { params }: { params: { id: string } }
 export async function PUT(request: NextRequest, { params }: { params: { id: string } }) {
   try {
     const body = await request.json()
-    const { name, sku, costPrice, sellingPrice, stockQuantity } = body
+    const { name, sku, costPrice, sellingPrice, stockQuantity, lowStockThreshold } = body
     const product = await prisma.product.update({
       where: { id: params.id },
-      data: { name, sku, costPrice, sellingPrice, stockQuantity },
+      data: { name, sku, costPrice, sellingPrice, stockQuantity, ...(lowStockThreshold !== undefined && { lowStockThreshold }) },
     })
     return NextResponse.json(product)
   } catch (error) {

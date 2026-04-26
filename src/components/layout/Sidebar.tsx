@@ -2,11 +2,12 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LayoutDashboard, Package, Users, ShoppingCart, UsersRound, BarChart3 } from 'lucide-react'
+import { LayoutDashboard, Package, Users, ShoppingCart, UsersRound, BarChart3, PackagePlus } from 'lucide-react'
 
 const allNavItems = [
   { href: '/dashboard', label: 'Dashboard', Icon: LayoutDashboard, permission: 'dashboard' },
   { href: '/products', label: 'Products', Icon: Package, permission: 'products' },
+  { href: '/purchases', label: 'Purchases', Icon: PackagePlus, permission: 'purchases' },
   { href: '/customers', label: 'Customers', Icon: Users, permission: 'customers' },
   { href: '/orders', label: 'Orders', Icon: ShoppingCart, permission: 'orders' },
   { href: '/sales-report', label: 'Sales Report', Icon: BarChart3, permission: 'sales-report' },

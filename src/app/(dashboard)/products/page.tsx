@@ -1,6 +1,6 @@
 'use client'
 import { useState, useEffect, useCallback } from 'react'
-import { Pencil, Trash2, Plus } from 'lucide-react'
+import { Pencil, Trash2, Plus, Bell } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
 import { Spinner } from '@/components/ui/Spinner'
@@ -19,6 +19,7 @@ export default function ProductsPage() {
   const [editing, setEditing] = useState<Product | undefined>()
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [canManage, setCanManage] = useState(false)
 
   const fetchProducts = useCallback(async () => {
     setLoading(true)
@@ -39,6 +40,12 @@ export default function ProductsPage() {
   }, [])
 
   useEffect(() => { fetchProducts() }, [fetchProducts])
+
+  useEffect(() => {
+    fetch('/api/auth/me').then(r => r.ok ? r.json() : null).then(d => {
+      if (d) setCanManage(d.role === 'ADMIN' || d.permissions?.includes('manage-products'))
+    })
+  }, [])
 
   const filtered = products.filter(p =>
     p.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -63,10 +70,23 @@ export default function ProductsPage() {
     <div>
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold text-gray-900">Products</h1>
-        <Button onClick={openCreate} className="flex items-center gap-2">
-          <Plus size={16} /> Add Product
-        </Button>
+        {canManage && (
+          <Button onClick={openCreate} className="flex items-center gap-2">
+            <Plus size={16} /> Add Product
+          </Button>
+        )}
       </div>
+
+      {/* Low stock summary banner */}
+      {!loading && products.filter(p => p.stockQuantity <= p.lowStockThreshold).length > 0 && (
+        <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 mb-4 flex items-center gap-3">
+          <Bell size={16} className="text-amber-500 shrink-0" />
+          <p className="text-sm text-amber-700">
+            <strong>{products.filter(p => p.stockQuantity <= p.lowStockThreshold).length} product{products.filter(p => p.stockQuantity <= p.lowStockThreshold).length !== 1 ? 's' : ''}</strong> at or below low stock threshold:&nbsp;
+            {products.filter(p => p.stockQuantity <= p.lowStockThreshold).map(p => p.name).join(', ')}
+          </p>
+        </div>
+      )}
 
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
         <div className="p-4 border-b">
@@ -86,14 +106,14 @@ export default function ProductsPage() {
           <table className="w-full text-sm">
             <thead className="bg-gray-50 text-gray-600 text-xs uppercase tracking-wider">
               <tr>
-                {['Name', 'SKU', 'Cost Price', 'Selling Price', 'Stock', ''].map(h => (
+                {['Name', 'SKU', 'Cost Price', 'Selling Price', 'Stock', 'Alert At', ''].map(h => (
                   <th key={h} className="px-4 py-3 text-left font-medium">{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
               {filtered.map(p => {
-                const lowStock = p.stockQuantity < LOW_STOCK_THRESHOLD
+                const lowStock = p.stockQuantity <= p.lowStockThreshold
                 return (
                   <tr key={p.id} className={lowStock ? 'bg-amber-50' : 'hover:bg-gray-50'}>
                     <td className="px-4 py-3 font-medium">{p.name}</td>
@@ -101,18 +121,27 @@ export default function ProductsPage() {
                     <td className="px-4 py-3">£{Number(p.costPrice).toFixed(2)}</td>
                     <td className="px-4 py-3">£{Number(p.sellingPrice).toFixed(2)}</td>
                     <td className="px-4 py-3">
-                      <span className="mr-2">{p.stockQuantity}</span>
-                      {lowStock && <Badge variant="warning">Low Stock</Badge>}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2 justify-end">
-                        <button onClick={() => openEdit(p)} className="text-gray-400 hover:text-primary">
-                          <Pencil size={15} />
-                        </button>
-                        <button onClick={() => setDeleteTarget(p)} className="text-gray-400 hover:text-red-500">
-                          <Trash2 size={15} />
-                        </button>
+                      <div className="flex items-center gap-2">
+                        <span>{p.stockQuantity}</span>
+                        {lowStock && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-700">
+                            <Bell size={10} /> Low
+                          </span>
+                        )}
                       </div>
+                    </td>
+                    <td className="px-4 py-3 text-gray-500 text-xs">≤ {p.lowStockThreshold}</td>
+                    <td className="px-4 py-3">
+                      {canManage && (
+                        <div className="flex items-center gap-2 justify-end">
+                          <button onClick={() => openEdit(p)} className="text-gray-400 hover:text-primary">
+                            <Pencil size={15} />
+                          </button>
+                          <button onClick={() => setDeleteTarget(p)} className="text-gray-400 hover:text-red-500">
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      )}
                     </td>
                   </tr>
                 )

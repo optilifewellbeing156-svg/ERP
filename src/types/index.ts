@@ -5,6 +5,7 @@ export type Product = {
   costPrice: string
   sellingPrice: string
   stockQuantity: number
+  lowStockThreshold: number
   createdAt: string
 }
 

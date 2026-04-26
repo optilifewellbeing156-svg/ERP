@@ -35,16 +35,26 @@ export async function middleware(request: NextRequest) {
     const routePermissions: Record<string, string> = {
       '/dashboard': 'dashboard',
       '/products': 'products',
+      '/purchases': 'purchases',
       '/customers': 'customers',
       '/orders': 'orders',
       '/sales-report': 'sales-report',
       '/api/products': 'products',
+      '/api/purchases': 'purchases',
       '/api/customers': 'customers',
       '/api/orders': 'orders',
       '/api/dashboard': 'dashboard',
       '/api/sales-report': 'sales-report',
       '/users': 'ADMIN_ONLY',
       '/api/users': 'ADMIN_ONLY',
+    }
+
+    // More granular route checks (checked before the above map)
+    if (pathname === '/orders/new' && !permissions.includes('create-orders')) {
+      return NextResponse.redirect(new URL('/orders', request.url))
+    }
+    if (pathname.match(/^\/orders\/[^/]+\/edit$/) && !permissions.includes('edit-orders')) {
+      return NextResponse.redirect(new URL('/orders', request.url))
     }
 
     for (const [prefix, requiredPerm] of Object.entries(routePermissions)) {
@@ -78,10 +88,12 @@ export const config = {
   matcher: [
     '/dashboard/:path*',
     '/products/:path*',
+    '/purchases/:path*',
     '/customers/:path*',
     '/orders/:path*',
     '/users/:path*',
     '/api/products/:path*',
+    '/api/purchases/:path*',
     '/api/customers/:path*',
     '/api/orders/:path*',
     '/api/users/:path*',

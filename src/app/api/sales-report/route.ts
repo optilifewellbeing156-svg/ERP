@@ -17,6 +17,7 @@ export async function GET(request: NextRequest) {
     include: {
       customer: { select: { name: true } },
       items: { include: { product: { select: { name: true } } } },
+      user: { select: { id: true, username: true, commissionRate: true } },
     },
     orderBy: { createdAt: 'desc' },
   })
@@ -40,6 +41,37 @@ export async function GET(request: NextRequest) {
     .sort((a, b) => b.revenue - a.revenue)
     .slice(0, 10)
 
+  // user-wise report with commission
+  const userMap = new Map<string, {
+    userId: string
+    username: string
+    totalSales: number
+    totalOrders: number
+    commissionRate: number
+    commission: number
+  }>()
+
+  for (const order of orders) {
+    if (!order.createdById || !order.user) continue
+    const key = order.createdById
+    const rate = Number(order.user.commissionRate)
+    const amount = Number(order.totalAmount)
+    const existing = userMap.get(key) ?? {
+      userId: order.user.id,
+      username: order.user.username,
+      totalSales: 0,
+      totalOrders: 0,
+      commissionRate: rate,
+      commission: 0,
+    }
+    existing.totalSales += amount
+    existing.totalOrders += 1
+    existing.commission += amount * (rate / 100)
+    userMap.set(key, existing)
+  }
+
+  const userReport = Array.from(userMap.values()).sort((a, b) => b.totalSales - a.totalSales)
+
   return NextResponse.json({
     totalRevenue,
     totalOrders,
@@ -47,11 +79,13 @@ export async function GET(request: NextRequest) {
     orders: orders.map(o => ({
       id: o.id,
       customer: o.customer.name,
+      createdBy: o.user?.username ?? null,
       itemCount: o.items.length,
       totalAmount: Number(o.totalAmount),
       createdAt: o.createdAt,
       status: o.status,
     })),
     topProducts,
+    userReport,
   })
 }
