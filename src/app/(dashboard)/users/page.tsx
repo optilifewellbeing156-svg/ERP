@@ -235,7 +235,7 @@ export default function UsersPage() {
                             ...f,
                             permissions: allChecked
                               ? f.permissions.filter(k => !groupPerms.map(p => p.key).includes(k as any))
-                              : [...new Set([...f.permissions, ...groupPerms.map(p => p.key)])]
+                              : Array.from(new Set([...f.permissions, ...groupPerms.map(p => p.key)]))
                           }))}
                           className="text-xs text-primary hover:underline"
                         >

@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Build all DB operations
-    const ops: Parameters<typeof prisma.$transaction>[0] = []
+    const ops: any[] = []
     const createdPurchases: any[] = []
 
     for (const item of lineItems) {

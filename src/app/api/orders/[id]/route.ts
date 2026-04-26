@@ -109,7 +109,7 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
     // 2. Fetch all affected products in one query
     const newProductIds = items.map((i: any) => i.productId)
     const oldProductIds = existing.items.map(i => i.productId)
-    const allProductIds = [...new Set([...newProductIds, ...oldProductIds])]
+    const allProductIds = Array.from(new Set([...newProductIds, ...oldProductIds]))
     const products = await prisma.product.findMany({ where: { id: { in: allProductIds } } })
     const productMap = new Map(products.map(p => [p.id, p]))
 
